@@ -24,7 +24,7 @@ powershell -NoProfile -File docs/skills/worktree-health/健康診断.ps1 -RepoPa
 | 変更・未追跡が `reports/`・`logs/` だけ | 注意（記録の取り残し） | 作業の最後に記録として commit する |
 | それ以外の変更・未追跡、または stash あり | 要確認 | 誰の作業か確かめる。stash は `git stash show` で中身を見て報告。**drop しない** |
 | origin より後ろ | 注意 | `git pull --no-rebase` してから始める |
-| ブランチが `main` 以外（例：`worker-退避/…`） | 要確認 | 自動ワーカーの作業コピーなら、退避の後に main へ戻れていない。処理結果が main に届かないため、実行中でないことを確かめてから報告する（依頼158で発生。原因は `Get-CurrentBranch` が `main` を `m` と読む不具合） |
+| ブランチが `main` 以外（例：`worker-退避/…`） | 要確認 | 自動ワーカーの作業コピーなら、退避の後に main へ戻れていない。処理結果が main に届かないため、実行中でないことを確かめてから報告する（依頼158で発生。原因は `Get-CurrentBranch` が `main` を `m` と読む不具合。依頼177で修正済み。再発したら別の原因を疑う） |
 
 ## 3. 報告
 
