@@ -39,7 +39,8 @@ function Invoke-GitStrict([string[]]$GitArgs) {
 }
 
 function Get-CurrentBranch {
-    return (Invoke-GitStrict @('rev-parse', '--abbrev-ref', 'HEAD'))[0]
+    # @() で必ず配列にする。出力が1行だけだと文字列になり、[0] が1文字目（main → m）になるため（依頼177）
+    return [string]@(Invoke-GitStrict @('rev-parse', '--abbrev-ref', 'HEAD'))[0]
 }
 
 # 未コミットの変更（logs 以外）のパス一覧

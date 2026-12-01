@@ -46,7 +46,10 @@ try {
     Pop-Location
     $dirty = @(Get-DirtyPaths)
     Assert-Test '未保存の変更を2件検出' ($dirty.Count -eq 2)
-    $br = Save-ChangesToHoldBranch -Pathspec @('.', ':(exclude)logs') -Tag '未保存の変更' -Original 'main'
+    # 依頼177：ブランチ名が1文字（m）にならないこと。本番と同じく Get-CurrentBranch の値を渡す
+    $current = Get-CurrentBranch
+    Assert-Test 'Get-CurrentBranch は main を返す（m にならない）' ($current -eq 'main')
+    $br = Save-ChangesToHoldBranch -Pathspec @('.', ':(exclude)logs') -Tag '未保存の変更' -Original $current
     Push-Location $script:RepoPath
     $remoteHas = (& git.exe ls-remote --heads origin $br) -match [regex]::Escape($br)
     Assert-Test '退避ブランチがremoteへpushされた' ([bool]$remoteHas)
