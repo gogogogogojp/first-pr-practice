@@ -1,0 +1,61 @@
+---
+name: git-stall-recovery
+description: 未保存の変更や同じ名前のファイルの衝突で、git pull・作業の開始が止まった時の安全な回避手順。「pullが止まった」「untracked files would be overwritten」「Your local changes would be overwritten」「詰まった」と出た時に使う。削除はしない。
+---
+
+# 詰まり自動直し（git-stall-recovery）
+
+依頼144で作成。**削除は絶対にしない**。消す・上書きする操作が必要なら止めて「要承認」と書く。
+
+## 1. まず状態を見る（読むだけ）
+
+```powershell
+git -c core.quotepath=off status --porcelain=v1 --untracked-files=all
+git stash list
+git log --oneline -3
+```
+
+## 2. 詰まりの種類を決める
+
+| 出たメッセージ | 種類 | 対処 |
+|---|---|---|
+| `untracked working tree files would be overwritten` で、対象が `reports/` 配下だけ | A：報告書の衝突 | 手順3A（許可済み） |
+| 上と同じで、`reports/` 以外が含まれる | B：その他の衝突 | 手順3B（退避ブランチ） |
+| `Your local changes ... would be overwritten` | B：未保存の変更 | 手順3B |
+| `CONFLICT`（merge・rebase中） | C：中身の衝突 | 手順3C（止める） |
+| `Could not resolve host`・`timed out` | 通信不良 | `offline-guard` へ。詰まりではない |
+
+## 3A. reports/ の未追跡の報告書（2026-11-25の許可済み）
+
+1. `git fetch` の後、同じ名前が origin 側にあるか見る：`git diff --stat HEAD origin/main -- reports/`
+2. 中身が同じなら、手元のファイルを**消さずに** `logs/退避/YYYYMMDD-HHmm/` へ移す（`Move-Item`）。
+3. 中身が違うなら、`git add reports/<名前>` → `git commit -m "記録の取り込み"` で取り込み、`git pull --no-rebase`。
+4. 衝突が残れば 3C へ。
+
+## 3B. それ以外（退避ブランチへ移すまで）
+
+```powershell
+$b = "hold/" + (Get-Date -Format 'yyyyMMdd-HHmm')
+git switch -c $b          # 今の変更ごと退避ブランチへ
+git add -A
+git commit -m "詰まり退避：$b"
+git switch main
+git pull --no-rebase
+```
+
+- 退避ブランチの push・main への取り込みは**しない**（要承認）。報告書に退避ブランチ名を書く。
+- 前例：`worker/CodexWorkerGuard.ps1` も同じ考え方（退避ブランチへ移す）。
+
+## 3C. 中身の衝突は止める
+
+- `git merge --abort` または `git rebase --abort` で、**始める前の状態に戻すだけ**。
+- どちらを残すかは人の判断。報告書に「要承認：衝突ファイル名」を書いて止める。
+
+## やらないこと
+
+- `git reset --hard`・`git clean`・`git checkout -- .`・`git stash drop`・`Remove-Item`・`push --force`
+- 認証情報らしきファイルを開くこと
+
+## 最後に
+
+- 何をしたか（種類・移したファイル・退避ブランチ名）を報告書に1〜3行で書く。

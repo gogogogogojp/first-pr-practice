@@ -105,7 +105,10 @@ inbox/$($req.Name) の依頼を処理してください。
   # 切り替え前後の比較用に、利用枠の行にもモデル名を残す（依頼118）
   "利用枠: $(Save-ClaudeUsage -Lines $claudeOutput -RepoPath $RepoPath -Source 'ClaudeWorker')（モデル: $($modelChoice.Value)）" | Out-File -Append $logFile
   if ($claudeExit -eq 0) {
-    Move-Item $req.FullName $processedDir
+    # Claude が自分で processed へ移した場合は、二重に移さない（2026-12-01 RHINO診断・案A）
+    if (Test-Path -LiteralPath $req.FullName) {
+      Move-Item -LiteralPath $req.FullName -Destination $processedDir
+    }
     "processed: $($req.Name)" | Out-File -Append $logFile
   } else {
     "FAILED (left in inbox): $($req.Name) exit $claudeExit" | Out-File -Append $logFile
