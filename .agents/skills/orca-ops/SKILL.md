@@ -1,0 +1,49 @@
+---
+name: orca-ops
+description: Orcaのボット（owl など）の作成・設定・試験の手順。ハチ・アントをOrcaへ移す時、ボットの権限や承認モードを変える時、「Orcaボットを作って」「ボットの試験」と言われた時に使う。
+---
+
+# Orcaボット操作（orca-ops）
+
+依頼144で作成。前例：owl（依頼140〜142）。CLIの全体は `orca-cli` スキル、`orca bot --help` を見る。
+
+## 1. 今の状態を見る（読むだけ）
+
+```powershell
+orca bot list          # 届くボットと用途
+orca bot chats         # ボットのチャット一覧（最後のやり取り）
+orca bot connectors    # サービスごとのサインイン状態
+orca bot tools         # ボットが使える道具（MCP）
+```
+
+## 2. 作る（ハチ・アント用）
+
+1. `orca bot create` で**提案カード**を出す。作られるのは、持ち主（親方）が承認した時だけ。
+2. 名前・用途・作業フォルダ（`inbox-orca-<名前>/`）・使うAI（Codex／Codex）を提案に書く。
+3. 承認モードは「代わりに承認」を推奨（依頼141）。設定は親方の画面操作。
+4. 受け取り用の `inbox-orca-<名前>/README.md` を、`inbox-orca-owl/README.md` を手本に作る。
+
+## 3. 設定を変えたら
+
+- **必ず新しいチャットを作る**（`fresh-session`）。古いチャットは古い権限のまま（依頼141）。
+
+## 4. 試験する
+
+1. `inbox-orca-<名前>/YYYY-MM-DD_001_一巡の試験.md` に小さな依頼を置く（手本：`inbox-orca-test/`）。
+2. 合格の目安：報告書が依頼番号つきの名前で出る／許可カードで止まらない／`report-checker` がOK。
+3. 止まった時は `failure-triage` で区分を決める。
+
+## 5. 仕事を渡す（送信）
+
+```powershell
+orca bot chats --bot <名前>    # Home Chat の id を確かめる
+orca orchestration send --from ant-Codex --to bot:<名前> --chat <Home Chatのid> --type handoff --subject "依頼NNN：件名" --body-file <本文ファイル>
+```
+
+- `--from ant-Codex` を必ず付ける。Orcaの端末の外（Codex など）から送ると、無い時に `no_active_sender_terminal` で失敗する（依頼140・157で発生）。
+- 本文に、報告書の名前・上げ方（依頼169：報告書はPRなしで main へ直接）・やらないことを書く。
+
+## 線引き
+
+- ボットの作成・承認モード・サインインは親方の承認と画面操作が要る（**要承認**）。AIは提案と手順まで。
+- `orca bot tools rm`・チャットの削除はしない。
