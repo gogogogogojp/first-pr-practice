@@ -36,3 +36,18 @@
 | n8n-error-watch | 手元のn8nの失敗を拾い、原因の候補を出す（読むだけ） |
 | model-picker | 作業の重さで、AIのモデルと思考の深さを選ぶ目安 |
 | screenshot-reader | 画面の写真から、項目名と値を正確に読み取って表にする |
+| using-n8n-mcp-skills | n8n作業の入り口。関係する専門スキルへ案内する（n8n-mcp前提） |
+| n8n-expression-syntax | n8nの式（{{ }}）の書き方と、よくある間違いの直し方 |
+| n8n-workflow-patterns | ワークフローの型（Webhook・定期実行・API連携・DB・AIエージェント） |
+| n8n-node-configuration | ノードの設定方法と、設定の依存関係 |
+| n8n-validation-expert | 検証エラーの読み方と直し方 |
+| n8n-mcp-tools-expert | n8n-mcpのツールの使い方 |
+| n8n-code-javascript | Codeノード（JavaScript）の書き方 |
+| n8n-code-python | Codeノード（Python）の書き方 |
+| n8n-code-tool | AIエージェント用のカスタムコードツールの作り方 |
+| n8n-error-handling | ワークフローのエラー処理の設計 |
+| n8n-binary-and-data | ファイルやバイナリデータの扱い方 |
+| n8n-subworkflows | 再利用できるサブワークフローの作り方 |
+| n8n-agents | AIエージェントのワークフローの作り方 |
+| n8n-multi-instance | 複数のn8nを対象に分ける方法（n8n-mcp前提） |
+| n8n-self-hosting | 自己ホストn8nの立て方と運用 |
