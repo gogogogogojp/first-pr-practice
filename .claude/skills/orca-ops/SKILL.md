@@ -33,6 +33,16 @@ orca bot tools         # ボットが使える道具（MCP）
 2. 合格の目安：報告書が依頼番号つきの名前で出る／許可カードで止まらない／`report-checker` がOK。
 3. 止まった時は `failure-triage` で区分を決める。
 
+## 5. 仕事を渡す（送信）
+
+```powershell
+orca bot chats --bot <名前>    # Home Chat の id を確かめる
+orca orchestration send --from ant-claude --to bot:<名前> --chat <Home Chatのid> --type handoff --subject "依頼NNN：件名" --body-file <本文ファイル>
+```
+
+- `--from ant-claude` を必ず付ける。Orcaの端末の外（Claude Code など）から送ると、無い時に `no_active_sender_terminal` で失敗する（依頼140・157で発生）。
+- 本文に、報告書の名前・上げ方（依頼169：報告書はPRなしで main へ直接）・やらないことを書く。
+
 ## 線引き
 
 - ボットの作成・承認モード・サインインは親方の承認と画面操作が要る（**要承認**）。AIは提案と手順まで。

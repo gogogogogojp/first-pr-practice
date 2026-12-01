@@ -48,3 +48,14 @@ powershell -NoProfile -File docs/skills/failure-triage/失敗の仕分け.ps1 -T
 - **改善を先に考える**：同じ役目のスキルは1〜2個にしぼる。似たスキルが `docs/skills/` にあれば新規にしない。
 - 置き場：正本は `docs/skills/<名前>/`。配布は依頼147の形（`.claude/skills/` へ写す＋直下 `AGENTS.md` の表を更新。写しの更新はアント）。
 - 削除はしない。お金・送信・外部公開が絡む改善は、親方の承認まで実行しない（「要承認」と書く）。
+
+## 5. 道具そのものが起動しない時（依頼159、2026-12-01）
+
+- 例：PowerShell の道具が `Failed to spawn PowerShell ... EUNKNOWN: unknown error, uv_spawn` で失敗する。
+- 区分は「本当のエラー（原因未確認）」。同じ道具で再試行を重ねない。
+- 代わりに Bash の道具から Windows のコマンドを直接呼ぶ。
+  - `powercfg.exe //query ...` のように、`/` で始まる引数は `//` と2つ重ねる（Git Bash が道のりと取り違えるため）。
+  - 重ねられない時は、行頭に `MSYS_NO_PATHCONV=1` を付ける（例：`wevtutil.exe qe System "/q:..."`）。
+  - 文字化けする時は、先に `chcp.com 65001 >/dev/null` を実行する。
+  - PowerShell の命令が要る時は `powershell.exe -NoProfile -Command "..."`（Windows 標準の版）を使う。
+- 報告書にはエラー文をそのまま残す（確認基準7）。
