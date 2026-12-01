@@ -292,7 +292,10 @@ inbox-claude2/$($request.Name) を読み、依頼を処理してください。
     # 完了の判定：正常終了かつ報告書がある場合だけ処理済みに移す（失敗した依頼は受付に残す）
     $reportExists = Test-Path -LiteralPath $reportPath -PathType Leaf
     if ($claudeExit -eq 0 -and $reportExists) {
-      Move-Item -LiteralPath $request.FullName -Destination $processedPath
+      # Claude が自分で processed へ移した場合は、二重に移さない（2026-12-01 RHINO再診断）
+      if (Test-Path -LiteralPath $request.FullName) {
+        Move-Item -LiteralPath $request.FullName -Destination $processedPath
+      }
       Write-Log "処理完了 $($request.Name)"
     } else {
       Write-Log "未完了のため受付に残しました $($request.Name): claude exit $claudeExit, 報告書あり=$reportExists"
