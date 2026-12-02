@@ -45,7 +45,7 @@ function Invoke-Git {
     $code = $LASTEXITCODE
     foreach ($line in $output) { Write-Log ([string]$line) }
     if ($code -ne 0) { throw "git $($args[0]) が失敗しました (exit $code)" }
-    return $output
+    return @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
 }
 
 $maxConsecutiveFailures = 3

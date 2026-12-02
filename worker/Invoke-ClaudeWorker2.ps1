@@ -51,7 +51,7 @@ function Invoke-Git {
   $code = $LASTEXITCODE
   foreach ($line in $output) { Write-Log ([string]$line) }
   if ($code -ne 0) { throw "git $($args[0]) が失敗しました (exit $code)" }
-  return $output
+  return @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
 }
 
 # 追跡中のファイルに未コミットの変更があるか（未追跡ファイルは対象外。ログは除く）
@@ -155,9 +155,12 @@ function Repair-OneCodexWorker($t) {
   try {
     # ワーカーと同じ条件（ログ除く）で、作業ツリーの変更を一覧にする
     $ErrorActionPreference = 'Continue'
-    $entries = @(& git.exe -c core.quotepath=off -C $t.Dir status --porcelain=v1 --untracked-files=all -- . ':(exclude)logs' 2>&1 |
-      ForEach-Object { [string]$_ } | Where-Object { $_ -ne '' })
-    if ($LASTEXITCODE -ne 0) { throw "git status が失敗しました (exit $LASTEXITCODE)" }
+    $statusOutput = @(& git.exe -c core.quotepath=off -C $t.Dir status --porcelain=v1 --untracked-files=all -- . ':(exclude)logs' 2>&1)
+    $statusCode = $LASTEXITCODE
+    $statusErrors = @($statusOutput | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] } | ForEach-Object { [string]$_ })
+    foreach ($line in $statusErrors) { Write-Log $line }
+    if ($statusCode -ne 0) { throw "git status が失敗しました (exit $statusCode)" }
+    $entries = @($statusOutput | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { [string]$_ } | Where-Object { $_ -ne '' })
     if ($entries.Count -eq 0) { Write-Log "$($t.Name)：変更はないため何もしません"; return }
 
     # 条件：すべて「未追跡（??）」の reports/ 配下の .md 報告書であること。1つでも外れたら触らない。

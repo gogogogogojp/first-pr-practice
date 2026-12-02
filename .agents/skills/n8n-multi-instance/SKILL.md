@@ -144,7 +144,7 @@ the `instance` argument, run `n8n_instances({mode:"switch", name:"…"})` on thi
   default.
 - **Who shares the default depends on the client.** A hosted connector (claude.ai, and anything that
   spreads one chat over many MCP sessions) keeps **one default per connection**, shared by every
-  chat and agent on it. A direct client with a stable MCP session (Codex, Cursor) keeps a
+  chat and agent on it. A direct client with a stable MCP session (Claude Code, Cursor) keeps a
   default per terminal, but can fall back to the connection's last switch after a reconnect. Either
   way, other work can move your default — that is why rule 2 says to name the instance.
 - A `switch` persists across reconnects, idle and backend deploys (~24h, the MCP session lifetime).

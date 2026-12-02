@@ -19,7 +19,7 @@ orca bot tools         # ボットが使える道具（MCP）
 ## 2. 作る（ハチ・アント用）
 
 1. `orca bot create` で**提案カード**を出す。作られるのは、持ち主（親方）が承認した時だけ。
-2. 名前・用途・作業フォルダ（`inbox-orca-<名前>/`）・使うAI（Codex／Codex）を提案に書く。
+2. 名前・用途・作業フォルダ（`inbox-orca-<名前>/`）・使うAI（Claude Code／Codex）を提案に書く。
 3. 承認モードは「代わりに承認」を推奨（依頼141）。設定は親方の画面操作。
 4. 受け取り用の `inbox-orca-<名前>/README.md` を、`inbox-orca-owl/README.md` を手本に作る。
 
@@ -37,10 +37,10 @@ orca bot tools         # ボットが使える道具（MCP）
 
 ```powershell
 orca bot chats --bot <名前>    # Home Chat の id を確かめる
-orca orchestration send --from ant-Codex --to bot:<名前> --chat <Home Chatのid> --type handoff --subject "依頼NNN：件名" --body-file <本文ファイル>
+orca orchestration send --from ant-claude --to bot:<名前> --chat <Home Chatのid> --type handoff --subject "依頼NNN：件名" --body-file <本文ファイル>
 ```
 
-- `--from ant-Codex` を必ず付ける。Orcaの端末の外（Codex など）から送ると、無い時に `no_active_sender_terminal` で失敗する（依頼140・157で発生）。
+- `--from ant-claude` を必ず付ける。Orcaの端末の外（Codex など）から送ると、無い時に `no_active_sender_terminal` で失敗する（依頼140・157で発生）。
 - 本文に、報告書の名前・上げ方（依頼169：報告書はPRなしで main へ直接）・やらないことを書く。
 
 ## 線引き

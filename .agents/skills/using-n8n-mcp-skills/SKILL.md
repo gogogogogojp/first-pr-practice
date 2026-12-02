@@ -23,7 +23,7 @@ but breaks in production.
 1. **Invoke the relevant skill before any n8n action** — not just before MCP calls.
    Before writing an expression, configuring a node, designing a workflow, wiring a
    connection, or writing Code, invoke the matching skill. PreToolUse hooks remind you on
-   the highest-impact tool calls, but they exist **only in the Codex plugin
+   the highest-impact tool calls, but they exist **only in the Claude Code plugin
    install**. Everywhere else — Claude.ai skill uploads, and any client that loads this
    pack as an Agent Plugin (Codex, Cursor, Copilot and the rest) — nothing nudges you and
    it's on you. Assume you are un-hooked unless you have seen a
