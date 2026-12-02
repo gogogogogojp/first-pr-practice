@@ -23,6 +23,7 @@ git log --oneline -3
 | 上と同じで、`reports/` 以外が含まれる | B：その他の衝突 | 手順3B（退避ブランチ） |
 | `Your local changes ... would be overwritten` | B：未保存の変更 | 手順3B |
 | `CONFLICT`（merge・rebase中） | C：中身の衝突 | 手順3C（止める） |
+| `Not possible to fast-forward`（ahead と behind が両方ある） | E：分岐 | 手順3E（要承認） |
 | `Could not resolve host`・`timed out` | 通信不良 | `offline-guard` へ。詰まりではない |
 | `項目が存在しないため、項目を移動できません`、または依頼ファイルが `D`（消えた）と `processed/` の `??` で並ぶ | D：依頼ファイルの二重移動 | 手順3D |
 
@@ -38,6 +39,21 @@ git log --oneline -3
 2. 中身が同じなら、手元のファイルを**消さずに** `logs/退避/YYYYMMDD-HHmm/` へ移す（`Move-Item`）。
 3. 中身が違うなら、`git add reports/<名前>` → `git commit -m "記録の取り込み"` で取り込み、`git pull --no-rebase`。
 4. 衝突が残れば 3C へ。
+
+## 3E. 分岐（ahead と behind が両方ある）＋見張り行の未コミット（依頼200で追加・2026-12-03）
+
+- 症状：`Not possible to fast-forward` の後、毎回「追跡中のファイルに未コミットの変更がある」で停止。push 競合で手元だけにコミットが残った形。
+- 直し方（親方の承認がある時だけ。push を伴う）：
+  1. 予定実行の直後に始める（次の回とぶつけない）。
+  2. 未コミットの記録（見張り報告など）を `git add` → `git commit`。
+  3. `git pull --no-rebase`。未追跡ファイルが邪魔をしたら、`origin/main` の版と比べ、違えば `logs/退避/YYYYMMDD-HHmm/` へ移す（消さない）。
+  4. 衝突が自動生成の表（`reports/利用枠_最新.md`）だけなら、main 側（新しい方）を採る。それ以外の衝突は 3C で止める。
+  5. `git push` → 次の予定実行のログで「commitとpushが完了」を確かめる。
+
+## Git Bash で比べる時の注意（依頼200で追加）
+
+- Git Bash は `origin/main:パス` を Windows のパスに書き換え、`git show`・`git cat-file` が誤って「無い」と答える。
+- 先に `export MSYS_NO_PATHCONV=1` を付ける。PowerShell なら不要。
 
 ## 3B. それ以外（退避ブランチへ移すまで）
 
