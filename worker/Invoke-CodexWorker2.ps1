@@ -213,8 +213,9 @@ Notionの作業ログ、他のAIへの連絡、その他すべての外部アプ
         $approvalNote = ''
         if ($result.status -eq 'approval_required') { $approvalNote = "**要承認**" + [Environment]::NewLine + [Environment]::NewLine }
         $reportText = '# Codex作業報告書' + [Environment]::NewLine + [Environment]::NewLine + $approvalNote + $result.report + [Environment]::NewLine + [Environment]::NewLine + [string]$instrHoldText
-        $deleted = Invoke-Git diff HEAD --no-renames --diff-filter=D --name-only --
-        if ($deleted) { throw '削除されたファイルがあります。この回の変更を保留しました。' }
+        $deleted = Get-DeletedPaths
+        foreach ($d in $deleted) { Write-Log "削除対象: $d" }
+        if ($deleted.Count -gt 0) { throw "削除されたファイルがあります（$($deleted.Count)件）。この回の変更を保留しました。" }
 
         [IO.File]::WriteAllText($reportPath, $reportText, $utf8)
         Move-Item -LiteralPath $request.FullName -Destination $processedPath

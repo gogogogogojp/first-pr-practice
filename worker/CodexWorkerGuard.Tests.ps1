@@ -88,6 +88,43 @@ try {
     & git.exe checkout -- a.txt
     Pop-Location
     Assert-Test '指示書の変更がなければ節を作らない' ($null -eq (Hold-InstructionChanges 'main'))
+
+    # 5. 削除ファイル名の記録（依頼182）：複数ファイル・日本語名
+    Assert-Test '削除がなければ0件' (@(Get-DeletedPaths).Count -eq 0)
+    Push-Location $script:RepoPath
+    New-Item -ItemType Directory -Force -Path '報告書' | Out-Null
+    [IO.File]::WriteAllText((Join-Path $script:RepoPath '報告書/日本語の名前.md'), "x`n", $utf8)
+    [IO.File]::WriteAllText((Join-Path $script:RepoPath 'b.txt'), "x`n", $utf8)
+    & git.exe add -A; & git.exe commit -m 'add files' | Out-Null
+    Remove-Item -LiteralPath '報告書/日本語の名前.md', 'b.txt', 'a.txt'
+    Pop-Location
+    $deleted = @(Get-DeletedPaths)
+    Assert-Test '削除3件を数える' ($deleted.Count -eq 3)
+    Assert-Test '日本語名がそのまま返る' ($deleted -contains '報告書/日本語の名前.md')
+    Assert-Test '英字名も返る' (($deleted -contains 'a.txt') -and ($deleted -contains 'b.txt'))
+    Assert-Test '「\346」のような化けた名前がない' (-not ($deleted -match '\\[0-9]{3}'))
+    $script:Logs.Clear()
+    foreach ($d in $deleted) { Write-Log "削除対象: $d" }
+    Assert-Test 'ログに削除対象3行が残る' (@($script:Logs | Where-Object { $_ -like '削除対象: *' }).Count -eq 3)
+    Assert-Test 'ログに日本語名が残る' ($script:Logs -contains '削除対象: 報告書/日本語の名前.md')
+
+    # 6. git の警告（標準エラー）を削除・未保存の一覧に混ぜない（依頼188：オウルの偽の削除検知）
+    #    改行コードの警告「LF will be replaced by CRLF」が削除1件と数えられ、完了した回が毎回止まっていた
+    Push-Location $script:RepoPath
+    & git.exe checkout -- . 2>$null
+    & git.exe config core.autocrlf true
+    New-Item -ItemType Directory -Force -Path 'logs/daily' | Out-Null
+    [IO.File]::WriteAllText((Join-Path $script:RepoPath 'logs/daily/日報.md'), "一行目`n", $utf8)
+    & git.exe add -A 2>$null; & git.exe commit -m 'add daily' 2>$null | Out-Null
+    [IO.File]::WriteAllText((Join-Path $script:RepoPath 'logs/daily/日報.md'), "一行目`n二行目`n", $utf8)
+    $warn = (& git.exe diff HEAD --name-only 2>&1 | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }) -join ' '
+    Pop-Location
+    Assert-Test '前提：git が改行コードの警告を出す' ($warn -match 'CRLF')
+    $deleted = @(Get-DeletedPaths)
+    Assert-Test '警告があっても削除は0件' ($deleted.Count -eq 0)
+    $dirty = @(Get-DirtyPaths)
+    Assert-Test '未保存の一覧に警告の文が混ざらない' (-not ($dirty -match 'CRLF|warning|ning:'))
+    Assert-Test 'GitStrictの戻り値に警告が混ざらない' (-not ((Invoke-GitStrict @('diff', 'HEAD', '--name-only')) -match 'CRLF'))
 }
 finally {
     Set-Location $PSScriptRoot

@@ -26,14 +26,21 @@ function Invoke-GitQuiet([string[]]$GitArgs) {
     } finally {
         $ErrorActionPreference = $previous
     }
-    return [pscustomobject]@{ Code = $code; Lines = @($out | ForEach-Object { [string]$_ }) }
+    # 標準出力（Lines）と標準エラー（ErrLines）を分ける。
+    # 混ぜると「LF will be replaced by CRLF」の警告が削除ファイル名として数えられる（依頼188）
+    $isErr = { $_ -is [System.Management.Automation.ErrorRecord] }
+    return [pscustomobject]@{
+        Code     = $code
+        Lines    = @($out | Where-Object { -not (& $isErr) } | ForEach-Object { [string]$_ })
+        ErrLines = @($out | Where-Object $isErr | ForEach-Object { [string]$_ })
+    }
 }
 
 # git を実行し、失敗したら例外にする
 function Invoke-GitStrict([string[]]$GitArgs) {
     $r = Invoke-GitQuiet $GitArgs
     if ($r.Code -ne 0) {
-        throw "git $($GitArgs[0]) が失敗しました (exit $($r.Code)): $($r.Lines -join ' ')"
+        throw "git $($GitArgs[0]) が失敗しました (exit $($r.Code)): $(@($r.Lines + $r.ErrLines) -join ' ')"
     }
     return $r.Lines
 }
@@ -48,6 +55,14 @@ function Get-DirtyPaths {
     $r = Invoke-GitQuiet @('-c', 'core.quotepath=off', 'status', '--porcelain=v1', '--untracked-files=all', '--', '.', ':(exclude)logs')
     if ($r.Code -ne 0) { throw "git status が失敗しました (exit $($r.Code))" }
     return @($r.Lines | Where-Object { $_.Length -gt 3 } | ForEach-Object { $_.Substring(3) })
+}
+
+# HEAD から削除されたファイルの一覧（依頼182：削除ファイル名をログに残すため）
+# core.quotepath=off で、日本語名を「\346...」でなくそのまま返す
+function Get-DeletedPaths {
+    $r = Invoke-GitQuiet @('-c', 'core.quotepath=off', 'diff', 'HEAD', '--no-renames', '--diff-filter=D', '--name-only', '--')
+    if ($r.Code -ne 0) { throw "git diff が失敗しました (exit $($r.Code))" }
+    return @($r.Lines | Where-Object { $_ -ne '' })
 }
 
 # 退避ブランチ名を作る（同じ秒に作られた場合は連番を付ける）
