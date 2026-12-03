@@ -1,0 +1,59 @@
+﻿# 副司令塔の切り替え判定.ps1 の動作確認（Pester 3。一時フォルダで実行し、本物の reports/ には書かない）
+. (Join-Path $PSScriptRoot '副司令塔の切り替え判定.ps1')
+
+Describe "副司令塔の切り替え判定" {
+    BeforeEach {
+        $tmp = Join-Path ([IO.Path]::GetTempPath()) ("subcmd-test-" + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+        $state = Join-Path $tmp '司令塔の状態.md'
+        $t0 = [datetime]'2026-12-03 09:00'
+    }
+    AfterEach {
+        Remove-Item -Recurse -Force $tmp
+    }
+
+    It "軽い：59分は動いている、60分で様子見" {
+        (Get-CommanderStatus -LastActivity $t0 -Now $t0.AddMinutes(59) -PendingCount 1 -StatePath $state).Status | Should Be '動いている'
+        (Get-CommanderStatus -LastActivity $t0 -Now $t0.AddMinutes(60) -PendingCount 1 -StatePath $state).Status | Should Be '様子見'
+    }
+
+    It "軽い：120分で未処理ありなら止まっている・切り替える" {
+        $r = Get-CommanderStatus -LastActivity $t0 -Now $t0.AddMinutes(120) -PendingCount 2 -StatePath $state
+        $r.Status | Should Be '止まっている'
+        $r.Switch | Should Be $true
+    }
+
+    It "軽い：120分でも未処理が無ければ止まっている判定にしない" {
+        $r = Get-CommanderStatus -LastActivity $t0 -Now $t0.AddMinutes(200) -PendingCount 0 -StatePath $state
+        $r.Status | Should Be '様子見'
+        $r.Switch | Should Be $false
+    }
+
+    It "重い（目安180分）：209分は動いている、210分で様子見、240分で止まっている" {
+        (Get-CommanderStatus -LastActivity $t0 -Now $t0.AddMinutes(209) -Weight 重い -EstimateMinutes 180 -PendingCount 1).Status | Should Be '動いている'
+        (Get-CommanderStatus -LastActivity $t0 -Now $t0.AddMinutes(210) -Weight 重い -EstimateMinutes 180 -PendingCount 1).Status | Should Be '様子見'
+        (Get-CommanderStatus -LastActivity $t0 -Now $t0.AddMinutes(240) -Weight 重い -EstimateMinutes 180 -PendingCount 1).Switch | Should Be $true
+    }
+
+    It "スリープ・未接続の時間は数えない" {
+        $r = Get-CommanderStatus -LastActivity $t0 -Now $t0.AddMinutes(150) -ExcludedMinutes 60 -PendingCount 1
+        $r.IdleMinutes | Should Be 90
+        $r.Status | Should Be '様子見'
+    }
+
+    It "印を付けたら引き継ぎ済みになり、二重に切り替えない" {
+        Add-HandoverMark -StatePath $state -Who '副司令塔' -Now $t0.AddMinutes(120) -Reason '試験' | Should Be $true
+        Add-HandoverMark -StatePath $state -Who '副司令塔' -Now $t0.AddMinutes(130) | Should Be $false
+        $r = Get-CommanderStatus -LastActivity $t0 -Now $t0.AddMinutes(300) -PendingCount 3 -StatePath $state
+        $r.Status | Should Be '引き継ぎ済み'
+        $r.Switch | Should Be $false
+        @(Get-Content $state -Encoding UTF8 | Where-Object { $_ -match '\| 引き継ぎ \|' }).Count | Should Be 1
+    }
+
+    It "復帰の印で司令塔へ戻る。持っていない時の復帰は足さない" {
+        Add-ReturnMark -StatePath $state -Now $t0 | Should Be $false
+        Add-HandoverMark -StatePath $state -Who '副司令塔' -Now $t0 | Out-Null
+        Add-ReturnMark -StatePath $state -Now $t0.AddMinutes(30) -Reason 'アント再開' | Should Be $true
+        Get-CommanderHolder -StatePath $state | Should Be '司令塔'
+    }
+}
