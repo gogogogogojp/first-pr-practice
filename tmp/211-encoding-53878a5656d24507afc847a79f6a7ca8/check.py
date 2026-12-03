@@ -1,0 +1,1 @@
+import pathlib,sys; s=pathlib.Path("input.txt").read_text(encoding="utf-8") if len(sys.argv)>1 else sys.stdin.read().strip(); print("match=" + str(s=="\u65e5\u672c\u8a9e"))
