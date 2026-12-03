@@ -289,7 +289,10 @@ inbox-claude2/$($request.Name) を読み、依頼を処理してください。
     try {
       $ErrorActionPreference = 'Continue'
       # 依頼131：承認設定を「代わりに承認」相当へそろえる（アントと同じ。コマンド実行は確認なしで進める）
-      $claudeOutput = & claude -p $prompt --allowedTools 'Read,Edit,Write,Bash' --output-format stream-json --verbose @modelArgs 2>&1
+      # 起動を軽くする（MCP・ユーザー設定のプラグイン・フックを外す。依頼219）
+      . (Join-Path $PSScriptRoot 'ワーカー軽量起動.ps1')
+      $lightArgs = @(Get-WorkerLightLaunchArgs -WorkerDir $PSScriptRoot)
+      $claudeOutput = & claude -p $prompt --allowedTools 'Read,Edit,Write,Bash' --output-format stream-json --verbose @modelArgs @lightArgs 2>&1
       $claudeExit = $LASTEXITCODE
     } finally {
       $ErrorActionPreference = $previousPreference

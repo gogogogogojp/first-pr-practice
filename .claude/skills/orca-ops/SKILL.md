@@ -42,6 +42,10 @@ orca orchestration send --from ant-claude --to bot:<名前> --chat <Home Chatの
 
 - `--from ant-claude` を必ず付ける。Orcaの端末の外（Claude Code など）から送ると、無い時に `no_active_sender_terminal` で失敗する（依頼140・157で発生）。
 - 本文に、報告書の名前・上げ方（依頼169：報告書はPRなしで main へ直接）・やらないことを書く。
+- 1件ごとに新しいチャットで始める時は `--chat new` を使う（依頼216）。
+- Orcaの端末の外から送った時、ボットの返信は届かない（`terminal_not_found: Terminal ant-claude has no live pane`。依頼216）。返事は待たず、報告書のファイル名で受け取る。
+- ボットの報告書が main に無い時は、作業コピーを探す：`git worktree list`、`~/.orca/bots/<名前>/`、`~/orca/workspaces/first-pr-practice/`（依頼216）。
+- 送る前に、ボットの SOUL.md の許可（PRまでか、main へ直接か）と本文の上げ方が合っているかを確かめる（食い違うとボットは提出を保留する。依頼216）。
 
 ## 線引き
 

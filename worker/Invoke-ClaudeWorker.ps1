@@ -100,7 +100,10 @@ inbox/$($req.Name) の依頼を処理してください。
   "モデル: $($modelChoice.Value)（$($modelChoice.Source)）／思考の深さ: $effortLabel $($modelChoice.Note) $($effortChoice.Note)" | Out-File -Append $logFile
   # 実行時出力（stream-json）から利用率を取り出し、reports/利用枠_最新.md に書く（依頼092）
   . (Join-Path $RepoPath 'worker\利用枠記録.ps1')
-  $claudeOutput = & claude -p $prompt --allowedTools "Read,Edit,Write,Bash" --output-format stream-json --verbose @modelArgs
+  # 起動を軽くする（MCP・ユーザー設定のプラグイン・フックを外す。依頼219）
+  . (Join-Path $PSScriptRoot 'ワーカー軽量起動.ps1')
+  $lightArgs = @(Get-WorkerLightLaunchArgs -WorkerDir $PSScriptRoot)
+  $claudeOutput = & claude -p $prompt --allowedTools "Read,Edit,Write,Bash" --output-format stream-json --verbose @modelArgs @lightArgs
   $claudeExit = $LASTEXITCODE
   # 切り替え前後の比較用に、利用枠の行にもモデル名を残す（依頼118）
   "利用枠: $(Save-ClaudeUsage -Lines $claudeOutput -RepoPath $RepoPath -Source 'ClaudeWorker')（モデル: $($modelChoice.Value)）" | Out-File -Append $logFile
