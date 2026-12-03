@@ -60,6 +60,7 @@ orca orchestration send --from ant-claude --to bot:<名前> --chat new --type ha
 - 短い検収・質問は `--type question --chat new` で送り、「返信はチャットに1通・読むだけ」と書く。返事は `orca bot chats --bot <名前>` の last said（先頭だけ）と、`orca search "<件名の一部>"`（全文）で読む。再送はしない（依頼223：送信から約67秒で返事）。
 - 返信の全文は `orca search "<件名の一部>" --json` を実行し、該当結果の `source.filePath` にある会話記録（.jsonl）を読む。`orca bot chats` の last said は先頭だけ表示される（依頼226・230）。
 - ボットが止まった時は、まず `orca worktree ps --since 1d` で `blocked on an approval`（承認待ち）を探す。承認待ちなら再送せず、親方に承認カードの許可を頼む（依頼230：夜間4人が着手1分後から7時間停止）。
+- 新しいチャット（`--chat new`）では、ボットの砂場（`~/.orca/bots/<名前>`）の外にあるリポジトリを**読むだけでも**承認待ちになることがある（依頼231：ANTが Glob/Read で送信9秒後に停止。Home Chat では通っていた）。本文の工夫では防げない。親方の承認設定が要る。
 - 夜間・無人で動かす依頼の本文には「承認の要る操作（Orca CLI・砂場の外の読み書き・git pull）は使わない。書けない時は文案を返信に書く」を入れる（依頼230）。
 - Run（返信の受け口）を作る `orca orchestration run-create` は、Orcaの端末の中でしか動かない。外からは `stable_pane_required` で失敗する（依頼223）。
 - `@all` などのグループ宛ては、自分のRunの作業者（Dispatch）にしか届かない。ボットへは `bot:<名前>` で1体ずつ送る（依頼223）。
