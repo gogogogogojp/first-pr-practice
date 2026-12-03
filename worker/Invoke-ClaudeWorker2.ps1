@@ -118,6 +118,13 @@ function Test-WorkerHealth {
     if ($failed.Count -eq 3) {
       Add-WatchReport $t.Name '直近3回の実行がすべて失敗の記録あり（ログを確認）'
     }
+    $today = Join-Path $reportsDir ((Get-Date -Format 'yyyy-MM-dd') + '_見張り報告.md')
+    $text = if (Test-Path -LiteralPath $today) { [IO.File]::ReadAllText($today, $utf8) } else { '' }
+    if ($logs.Count -eq 3 -and $failed.Count -eq 0 -and
+        $text.Contains("- [$($t.Name)] 直近3回の実行がすべて失敗の記録あり（ログを確認）") -and
+        -not $text.Contains("- [$($t.Name)] 復旧：")) {
+      Add-WatchReport $t.Name ('復旧：' + $logs[0].LastWriteTime.ToString('HH:mm') + ' 直近3回は成功')
+    }
   }
 }
 
@@ -311,7 +318,7 @@ inbox-claude2/$($request.Name) を読み、依頼を処理してください。
 } catch {
   Write-Log "停止: $($_.Exception.Message)"
   if ($_.Exception.Message -match 'pull') {
-    try { Add-WatchReport 'ClaudeWorker2（ハチ）' '最新化（git pull --ff-only）が失敗。分岐などの確認が必要（自動では直さない）' } catch {}
+    Write-Log '最新化（git pull --ff-only）が失敗。分岐などの確認が必要（自動では直さない）'
   }
   exit 1
 } finally {
