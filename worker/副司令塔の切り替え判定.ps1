@@ -10,14 +10,36 @@
 
 # 状態ファイルの最後の印を読む。無ければ「司令塔」（アントが配っている）。
 # 「返却準備」（依頼208・オウル案）：副司令塔が配布を止め、配った物を書いた状態。誰も配らない。
+function Read-CommanderState {
+  param([System.IO.Stream]$Stream)
+  $Stream.Position = 0
+  $reader = New-Object IO.StreamReader($Stream, (New-Object Text.UTF8Encoding($false, $true)), $false, 1024, $true)
+  try { $content = $reader.ReadToEnd() } finally { $reader.Dispose() }
+  if ($content.Length -gt 0 -and $content[0] -eq [char]0xFEFF) { $content = $content.Substring(1) }
+  $holder = '司令塔'; $last = $null
+  foreach ($line in ($content -split "`r?`n")) {
+    if ($line -eq '' -or $line -eq '# 司令塔の状態（依頼205）' -or $line -eq '最後の行が今の持ち主。追記だけで、消さない。') { continue }
+    if ($line -notmatch '^- (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) \| (引き継ぎ|返却準備|復帰) \| ([^|]+) \| (.*)$') { throw '状態行の書式が不正です' }
+    $stamp = [datetime]::MinValue
+    if (-not [datetime]::TryParseExact($matches[1], 'yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$stamp)) { throw '状態行の日時が不正です' }
+    $kind = $matches[2]
+    if ([string]::IsNullOrWhiteSpace($matches[3])) { throw '状態行の担当者が空です' }
+    if ($null -ne $last -and $stamp -lt $last) { throw '状態行の日時が逆転しています' }
+    $holder = switch ($kind) { '引き継ぎ' { '副司令塔' } '返却準備' { '返却準備中' } '復帰' { '司令塔' } }
+    $last = $stamp
+  }
+  return [pscustomobject]@{ Holder = $holder; Last = $last }
+}
+
 function Get-CommanderHolder {
   param([string]$StatePath)
-  if (-not $StatePath -or -not (Test-Path $StatePath)) { return '司令塔' }
-  $marks = @(Get-Content $StatePath -Encoding UTF8 | Where-Object { $_ -match '^- \d{4}-\d{2}-\d{2} \d{2}:\d{2} \| (引き継ぎ|返却準備|復帰) \|' })
-  if ($marks.Count -eq 0) { return '司令塔' }
-  if ($marks[-1] -match '\| 引き継ぎ \|') { return '副司令塔' }
-  if ($marks[-1] -match '\| 返却準備 \|') { return '返却準備中' }
-  return '司令塔'
+  if (-not $StatePath) { return '司令塔' }
+  try {
+    $stream = [IO.File]::Open($StatePath, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+    try { return (Read-CommanderState $stream).Holder } finally { $stream.Dispose() }
+  } catch [IO.FileNotFoundException] { return '司令塔' }
+    catch [IO.DirectoryNotFoundException] { return '司令塔' }
+    catch { return '判定不能' }
 }
 
 function Get-CommanderStatus {
@@ -30,6 +52,8 @@ function Get-CommanderStatus {
     [int]$ExcludedMinutes = 0,   # スリープ・ネット未接続の時間（止まった時間に数えない）
     [string]$StatePath
   )
+  if ($ExcludedMinutes -lt 0) { throw 'ExcludedMinutes は負にできません' }
+  if ($LastActivity -gt $Now) { throw '最終活動時刻が未来です' }
   $idle = [int][math]::Floor(($Now - $LastActivity).TotalMinutes) - $ExcludedMinutes
   if ($idle -lt 0) { $idle = 0 }
 
@@ -42,6 +66,9 @@ function Get-CommanderStatus {
   }
 
   $holder = Get-CommanderHolder -StatePath $StatePath
+  if ($holder -eq '判定不能') {
+    return [pscustomobject]@{ Status = '判定不能'; IdleMinutes = $idle; Switch = $false; Reason = '状態ファイルを安全に読み取れません' }
+  }
   if ($holder -eq '副司令塔') {
     return [pscustomobject]@{ Status = '引き継ぎ済み'; IdleMinutes = $idle; Switch = $false
       Reason = 'すでに副司令塔へ引き継ぎ済み（二重に切り替えない）' }
@@ -78,9 +105,7 @@ function Add-HandoverMark {
     [Parameter(Mandatory)][datetime]$Now,
     [string]$Reason = ''
   )
-  if ((Get-CommanderHolder -StatePath $StatePath) -ne '司令塔') { return $false }
-  Add-StateLine -StatePath $StatePath -Line ("- {0:yyyy-MM-dd HH:mm} | 引き継ぎ | {1} | {2}" -f $Now, $Who, $Reason)
-  return $true
+  return Add-StateLine -StatePath $StatePath -Expected '司令塔' -Now $Now -Line ("- {0:yyyy-MM-dd HH:mm} | 引き継ぎ | {1} | {2}" -f $Now, $Who, $Reason)
 }
 
 # 副司令塔が返す前の印（依頼208・オウル案）。配布を止め、配った依頼を書き出す。
@@ -91,10 +116,8 @@ function Add-ReleaseMark {
     [Parameter(Mandatory)][datetime]$Now,
     [string[]]$Distributed = @()
   )
-  if ((Get-CommanderHolder -StatePath $StatePath) -ne '副司令塔') { return $false }
   $list = if ($Distributed.Count -gt 0) { $Distributed -join ', ' } else { 'なし' }
-  Add-StateLine -StatePath $StatePath -Line ("- {0:yyyy-MM-dd HH:mm} | 返却準備 | 副司令塔 | 配布済み {1}件: {2}" -f $Now, $Distributed.Count, $list)
-  return $true
+  return Add-StateLine -StatePath $StatePath -Expected '副司令塔' -Now $Now -Line ("- {0:yyyy-MM-dd HH:mm} | 返却準備 | 副司令塔 | 配布済み {1}件: {2}" -f $Now, $Distributed.Count, $list)
 }
 
 # アントが戻った時の印。返却準備（配布の停止と書き出し）の後だけ足せる。
@@ -105,18 +128,30 @@ function Add-ReturnMark {
     [Parameter(Mandatory)][datetime]$Now,
     [string]$Reason = ''
   )
-  if ((Get-CommanderHolder -StatePath $StatePath) -ne '返却準備中') { return $false }
-  Add-StateLine -StatePath $StatePath -Line ("- {0:yyyy-MM-dd HH:mm} | 復帰 | アント | {1}" -f $Now, $Reason)
-  return $true
+  return Add-StateLine -StatePath $StatePath -Expected '返却準備中' -Now $Now -Line ("- {0:yyyy-MM-dd HH:mm} | 復帰 | アント | {1}" -f $Now, $Reason)
 }
 
 function Add-StateLine {
-  param([string]$StatePath, [string]$Line)
-  if (-not (Test-Path $StatePath)) {
-    $dir = Split-Path -Parent $StatePath
-    if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
-    @('# 司令塔の状態（依頼205）', '', '最後の行が今の持ち主。追記だけで、消さない。', '') |
-      Out-File -FilePath $StatePath -Encoding utf8
-  }
-  $Line | Out-File -FilePath $StatePath -Append -Encoding utf8
+  param([string]$StatePath, [string]$Line, [string]$Expected, [datetime]$Now)
+  $dir = Split-Path -Parent $StatePath
+  if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+  $stream = [IO.File]::Open($StatePath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+  try {
+    $state = Read-CommanderState $stream
+    if ($state.Holder -ne $Expected -or ($null -ne $state.Last -and $Now -lt $state.Last)) { return $false }
+    if ($Line -match '[\r\n]' -or $Line -notmatch '^- \d{4}-\d{2}-\d{2} \d{2}:\d{2} \| (引き継ぎ|返却準備|復帰) \| ([^|]+) \| ') { throw '追記する状態行が不正です' }
+    if ([string]::IsNullOrWhiteSpace($matches[2])) { throw '担当者が空です' }
+    $stream.Seek(0, [IO.SeekOrigin]::End) | Out-Null
+    $prefix = ''
+    if ($stream.Length -gt 0) {
+      $stream.Position = $stream.Length - 1
+      $lastByte = $stream.ReadByte()
+      $stream.Position = $stream.Length
+      if ($lastByte -ne 10) { $prefix = "`r`n" }
+    }
+    $bytes = (New-Object Text.UTF8Encoding($false)).GetBytes($prefix + $Line + "`r`n")
+    $stream.Write($bytes, 0, $bytes.Length)
+    $stream.Flush()
+    return $true
+  } finally { $stream.Dispose() }
 }

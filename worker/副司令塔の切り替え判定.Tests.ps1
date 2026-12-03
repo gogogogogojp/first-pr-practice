@@ -58,6 +58,41 @@ Describe "副司令塔の切り替え判定" {
         Get-CommanderHolder -StatePath $state | Should Be '司令塔'
     }
 
+    It "排他中は引き継ぎを追記できない" {
+        [IO.File]::WriteAllText($state, '', [Text.Encoding]::UTF8)
+        $originalLength = (Get-Item $state).Length
+        $lock = [IO.File]::Open($state, 'Open', 'ReadWrite', 'None')
+        try { { Add-HandoverMark -StatePath $state -Who '副司令塔' -Now $t0 -ErrorAction Stop } | Should Throw }
+        finally { $lock.Dispose() }
+        (Get-Item $state).Length | Should Be $originalLength
+    }
+
+    It "不正な印や文字化けでは配布権を戻さない" {
+        foreach ($line in @('- 2026-99-99 99:99 | 引き継ぎ | 副司令塔 | x', '- 2026-12-03 09:00 | 引き継ぎ | | x', '- 2026-12-03 09:00 | 返却準備 |')) {
+            [IO.File]::WriteAllText($state, $line, [Text.Encoding]::UTF8)
+            (Get-CommanderStatus -LastActivity $t0 -Now $t0.AddMinutes(200) -PendingCount 1 -StatePath $state).Switch | Should Be $false
+        }
+        [IO.File]::WriteAllBytes($state, [byte[]](0x81,0x82,0xff))
+        (Get-CommanderStatus -LastActivity $t0 -Now $t0.AddMinutes(200) -PendingCount 1 -StatePath $state).Switch | Should Be $false
+    }
+
+    It "本文に状態名があっても状態欄だけを見る" {
+        Add-HandoverMark -StatePath $state -Who '副司令塔' -Now $t0 | Out-Null
+        Add-ReleaseMark -StatePath $state -Now $t0.AddMinutes(1) -Distributed @('a | 引き継ぎ | b') | Out-Null
+        Get-CommanderHolder -StatePath $state | Should Be '返却準備中'
+    }
+
+    It "最後の印より前の時刻を拒否する" {
+        Add-HandoverMark -StatePath $state -Who '副司令塔' -Now $t0 | Out-Null
+        Add-ReleaseMark -StatePath $state -Now $t0.AddMinutes(-1) | Should Be $false
+        Add-ReleaseMark -StatePath $state -Now $t0.AddMinutes(10) | Out-Null
+        Add-ReturnMark -StatePath $state -Now $t0.AddMinutes(9) | Should Be $false
+    }
+
+    It "負の除外時間を拒否する" {
+        { Get-CommanderStatus -LastActivity $t0 -Now $t0 -PendingCount 1 -ExcludedMinutes -120 } | Should Throw
+    }
+
     # 依頼208（オウル案）：戻す前に副司令塔が配布を止め、配った物を書き出して照合する
     It "返却準備を飛ばした復帰は足さない" {
         Add-HandoverMark -StatePath $state -Who '副司令塔' -Now $t0 | Out-Null
