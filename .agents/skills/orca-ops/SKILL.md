@@ -58,8 +58,17 @@ orca orchestration send --from ant-claude --to bot:<名前> --chat new --type ha
 - ボットの報告書が main に無い時は、作業コピーを探す：`git worktree list`、`~/.orca/bots/<名前>/`、`~/orca/workspaces/first-pr-practice/`（依頼216）。
 - 送る前に、ボットの SOUL.md の許可（PRまでか、main へ直接か）と本文の上げ方が合っているかを確かめる（食い違うとボットは提出を保留する。依頼216）。
 - 短い検収・質問は `--type question --chat new` で送り、「返信はチャットに1通・読むだけ」と書く。返事は `orca bot chats --bot <名前>` の last said（先頭だけ）と、`orca search "<件名の一部>"`（全文）で読む。再送はしない（依頼223：送信から約67秒で返事）。
+- 返信の全文は `orca search "<件名の一部>" --json` を実行し、該当結果の `source.filePath` にある会話記録（.jsonl）を読む。`orca bot chats` の last said は先頭だけ表示される（依頼226・230）。
+- ボットが止まった時は、まず `orca worktree ps --since 1d` で `blocked on an approval`（承認待ち）を探す。承認待ちなら再送せず、親方に承認カードの許可を頼む（依頼230：夜間4人が着手1分後から7時間停止）。
+- 夜間・無人で動かす依頼の本文には「承認の要る操作（Orca CLI・砂場の外の読み書き・git pull）は使わない。書けない時は文案を返信に書く」を入れる（依頼230）。
 - Run（返信の受け口）を作る `orca orchestration run-create` は、Orcaの端末の中でしか動かない。外からは `stable_pane_required` で失敗する（依頼223）。
 - `@all` などのグループ宛ては、自分のRunの作業者（Dispatch）にしか届かない。ボットへは `bot:<名前>` で1体ずつ送る（依頼223）。
+
+## 6. 担当の決め方（依頼227、2026-12-04）
+
+- **Orcaの操作（`orca ...` の実行・試験）を含む依頼は、Codexワーカーへ渡さない**。
+  - Codexの砂場からは `runtime_access_denied`（`orca-runtime.json` の読み取りが EPERM）で必ず失敗する。再試行では直らない（依頼221で3回連続失敗）。
+  - Orca操作はアント（Codex）か親方へ。Codexには設計・文書だけを切り出して渡す。
 
 ## 線引き
 
