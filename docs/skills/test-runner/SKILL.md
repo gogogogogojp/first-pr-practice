@@ -50,6 +50,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File docs/skills/test-runner/テ�
 ## 5. PowerShell から Python へ日本語を渡す時
 
 - 日本語を含むスクリプトや入力は、パイプやコマンド引数を避け、UTF-8のファイルに保存する。Pythonでは `open(..., encoding="utf-8")` などで明示して読む（依頼208・209）。ファイルへの書き込み時にもUTF-8を指定する。
+  - BOMなしで保存して `encoding="utf-8"` で読むか、BOM付き（PowerShell 5.1 の `Set-Content -Encoding UTF8` など）なら `encoding="utf-8-sig"` で読む（依頼216・220）。BOMなしで保存する例：`[System.IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding $false))`。
 - Pythonを起動する前に `$env:PYTHONUTF8 = '1'` と `$env:PYTHONIOENCODING = 'utf-8'` を設定する（依頼208・209）。これは既に化けた入力を元には戻せないため、受け渡し元の文字コードも確認する。
 - それでも文字化けする場合は、Pythonを使わずPowerShellで処理する方法を検討する（依頼209で有効）。
 - bashのヒアドキュメント（`python - <<'EOF'`）で日本語を含むコードを渡すと化ける（依頼219）。コードはUTF-8のファイルにして `python -X utf8 <ファイル>` で動かす。Windowsのパスは `r'C:\Users\...'` のように r を付ける（付けないと `\U` が文字の指定と見なされ SyntaxError になる）。
