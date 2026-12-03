@@ -61,6 +61,12 @@ orca orchestration send --from ant-claude --to bot:<名前> --chat new --type ha
 - Run（返信の受け口）を作る `orca orchestration run-create` は、Orcaの端末の中でしか動かない。外からは `stable_pane_required` で失敗する（依頼223）。
 - `@all` などのグループ宛ては、自分のRunの作業者（Dispatch）にしか届かない。ボットへは `bot:<名前>` で1体ずつ送る（依頼223）。
 
+## 6. 担当の決め方（依頼227、2026-12-04）
+
+- **Orcaの操作（`orca ...` の実行・試験）を含む依頼は、Codexワーカーへ渡さない**。
+  - Codexの砂場からは `runtime_access_denied`（`orca-runtime.json` の読み取りが EPERM）で必ず失敗する。再試行では直らない（依頼221で3回連続失敗）。
+  - Orca操作はアント（Claude Code）か親方へ。Codexには設計・文書だけを切り出して渡す。
+
 ## 線引き
 
 - ボットの作成・承認モード・サインインは親方の承認と画面操作が要る（**要承認**）。AIは提案と手順まで。

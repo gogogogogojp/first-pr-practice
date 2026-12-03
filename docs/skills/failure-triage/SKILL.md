@@ -85,6 +85,9 @@ powershell -NoProfile -File docs/skills/failure-triage/失敗の仕分け.ps1 -T
   - 直し方：標準出力と標準エラーを分ける（`worker/CodexWorkerGuard.ps1` の `Invoke-GitQuiet`、依頼188で修正）。
   - 削除検知での停止は失敗回数に数えないため、**保留にならず毎回Codexを呼び続ける**。利用枠を使うので早めに止める。
 - 回数を戻す前に、直近の出力2〜3件の `status` と `report` を読む。同じ理由なら戻さない。
+- `report` に「権限で拒否」「runtime_access_denied」とある時は区分「権限」。Codexの砂場の外の操作（Orcaなど）が原因。依頼を分け、その部分を別の担当へ移す（`orca-ops` の6、依頼227）。
+- `Codexエラー.txt` の `Untrusted project-local configuration is disabled` は、成功した回にも出る警告。失敗の原因ではない（依頼227）。
+- 保留になっても、途中の成果は `worker-退避/日時` の枝に残っていることがある。`git log --all -- "*依頼番号*"` で探す（依頼227）。
 
 ## 8. 検索の道具 `rg` が無い時（依頼193-4・依頼197、2026-12-03）
 - 目印：`用語 'rg' は…認識されません`・`CommandNotFoundException`。区分は「権限」でも「本当のエラー」でもなく、道具が無いだけ。ミスに数えない（報告書の「エラーと再発防止」欄には書かなくてよい）。`rg` は入れない。
