@@ -50,10 +50,29 @@ Describe "副司令塔の切り替え判定" {
         @(Get-Content $state -Encoding UTF8 | Where-Object { $_ -match '\| 引き継ぎ \|' }).Count | Should Be 1
     }
 
-    It "復帰の印で司令塔へ戻る。持っていない時の復帰は足さない" {
+    It "返却準備のあと復帰の印で司令塔へ戻る。持っていない時の復帰は足さない" {
         Add-ReturnMark -StatePath $state -Now $t0 | Should Be $false
         Add-HandoverMark -StatePath $state -Who '副司令塔' -Now $t0 | Out-Null
-        Add-ReturnMark -StatePath $state -Now $t0.AddMinutes(30) -Reason 'アント再開' | Should Be $true
+        Add-ReleaseMark -StatePath $state -Now $t0.AddMinutes(25) -Distributed @('a.md') | Should Be $true
+        Add-ReturnMark -StatePath $state -Now $t0.AddMinutes(30) -Reason 'アント再開・照合済み' | Should Be $true
         Get-CommanderHolder -StatePath $state | Should Be '司令塔'
+    }
+
+    # 依頼208（オウル案）：戻す前に副司令塔が配布を止め、配った物を書き出して照合する
+    It "返却準備を飛ばした復帰は足さない" {
+        Add-HandoverMark -StatePath $state -Who '副司令塔' -Now $t0 | Out-Null
+        Add-ReturnMark -StatePath $state -Now $t0.AddMinutes(30) | Should Be $false
+        Get-CommanderHolder -StatePath $state | Should Be '副司令塔'
+    }
+
+    It "返却準備中は誰も配らない（切り替えも、もう一度の引き継ぎもしない）" {
+        Add-ReleaseMark -StatePath $state -Now $t0 | Should Be $false
+        Add-HandoverMark -StatePath $state -Who '副司令塔' -Now $t0 | Out-Null
+        Add-ReleaseMark -StatePath $state -Now $t0.AddMinutes(20) -Distributed @('x.md', 'y.md') | Should Be $true
+        $r = Get-CommanderStatus -LastActivity $t0 -Now $t0.AddMinutes(300) -PendingCount 3 -StatePath $state
+        $r.Status | Should Be '返却準備中'
+        $r.Switch | Should Be $false
+        Add-HandoverMark -StatePath $state -Who '副司令塔' -Now $t0.AddMinutes(40) | Should Be $false
+        @(Get-Content $state -Encoding UTF8 | Where-Object { $_ -match '\| 返却準備 \| 副司令塔 \| 配布済み 2件: x.md, y.md$' }).Count | Should Be 1
     }
 }
