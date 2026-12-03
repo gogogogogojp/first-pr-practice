@@ -30,6 +30,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File docs/skills/test-runner/テ�
 - `failure-triage` で区分を決める。本当のエラーなら `superpowers:systematic-debugging`。
 - テストを消したり、合格するように期待値を書き換えたりしない。
 
+## 4. 古い版を取り出して試験する時
+
+依頼010（2026-12-03）で確認。古い版（例：`HEAD~1`）を一時フォルダに出して試験する時の順番。
+1. `git archive` の出力を PowerShell のパイプ（`|`・`>`）に通さない。`-o <ファイル>` で直接書き出す（通すと中身が壊れる）。
+2. 形式は `--format=zip`。tar は日本語名のファイルで失敗することがある。
+3. 展開は `[System.IO.Compression.ZipFile]::ExtractToDirectory(<zip>, <先>, [System.Text.Encoding]::UTF8)`。5.1 では先に `Add-Type -AssemblyName System.IO.Compression.FileSystem`。
+4. 展開先は一時フォルダにする。本物の作業コピーには展開しない。
+5. 中身の比較は改行（CR）を除いて行う。`git archive` は `core.autocrlf=true` の設定で改行がCRLFになるため。
+
 ## 注意
 
 - 新しい .ps1 は **UTF-8（BOM付き）** で保存する。BOMが無いと 5.1 で日本語が化けて文法エラーになる（依頼144で確認）。
