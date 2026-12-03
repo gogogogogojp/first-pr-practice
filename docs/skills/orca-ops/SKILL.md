@@ -46,6 +46,9 @@ orca orchestration send --from ant-claude --to bot:<名前> --chat <Home Chatの
 - Orcaの端末の外から送った時、ボットの返信は届かない（`terminal_not_found: Terminal ant-claude has no live pane`。依頼216）。返事は待たず、報告書のファイル名で受け取る。
 - ボットの報告書が main に無い時は、作業コピーを探す：`git worktree list`、`~/.orca/bots/<名前>/`、`~/orca/workspaces/first-pr-practice/`（依頼216）。
 - 送る前に、ボットの SOUL.md の許可（PRまでか、main へ直接か）と本文の上げ方が合っているかを確かめる（食い違うとボットは提出を保留する。依頼216）。
+- 短い検収・質問は `--type question --chat new` で送り、「返信はチャットに1通・読むだけ」と書く。返事は `orca bot chats --bot <名前>` の last said（先頭だけ）と、`orca search "<件名の一部>"`（全文）で読む。再送はしない（依頼223：送信から約67秒で返事）。
+- Run（返信の受け口）を作る `orca orchestration run-create` は、Orcaの端末の中でしか動かない。外からは `stable_pane_required` で失敗する（依頼223）。
+- `@all` などのグループ宛ては、自分のRunの作業者（Dispatch）にしか届かない。ボットへは `bot:<名前>` で1体ずつ送る（依頼223）。
 
 ## 線引き
 
