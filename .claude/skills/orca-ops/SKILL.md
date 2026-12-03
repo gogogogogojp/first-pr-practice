@@ -14,7 +14,10 @@ orca bot list          # 届くボットと用途
 orca bot chats         # ボットのチャット一覧（最後のやり取り）
 orca bot connectors    # サービスごとのサインイン状態
 orca bot tools         # ボットが使える道具（MCP）
+orca automations list  # 定期実行の一覧
 ```
+
+- `orca bot show` は無い。ボットの状態は `bot list`／`bot chats --bot <名前>`、定期は `automations list` で見る（依頼217）。
 
 ## 2. 作る（ハチ・アント用）
 
@@ -36,13 +39,21 @@ orca bot tools         # ボットが使える道具（MCP）
 ## 5. 仕事を渡す（送信）
 
 ```powershell
-orca bot chats --bot <名前>    # Home Chat の id を確かめる
-orca orchestration send --from ant-claude --to bot:<名前> --chat <Home Chatのid> --type handoff --subject "依頼NNN：件名" --body-file <本文ファイル>
+orca orchestration send --from ant-claude --to bot:<名前> --chat new --type handoff --subject "依頼NNN：件名" --body-file <本文ファイル>
+```
+
+- **既定は `--chat new`（1依頼＝新しいセッション1つ）。Home Chat へは送らない**（依頼222・224）。
+- 本文（依頼文）には「## 往復」の行を入れる。往復が無い依頼は「なし」。書き忘れは「なし」とみなす（依頼222・224）。
+
+```markdown
+## 往復
+- 往復の上限：なし（1回で最終報告）
+  - 検収や相談がある時の例：「検収は2往復まで」「相談は1往復まで」
+- 途中経過は日報に1行だけ。最終報告は報告書1通。
 ```
 
 - `--from ant-claude` を必ず付ける。Orcaの端末の外（Claude Code など）から送ると、無い時に `no_active_sender_terminal` で失敗する（依頼140・157で発生）。
 - 本文に、報告書の名前・上げ方（依頼169：報告書はPRなしで main へ直接）・やらないことを書く。
-- 1件ごとに新しいチャットで始める時は `--chat new` を使う（依頼216）。
 - Orcaの端末の外から送った時、ボットの返信は届かない（`terminal_not_found: Terminal ant-claude has no live pane`。依頼216）。返事は待たず、報告書のファイル名で受け取る。
 - ボットの報告書が main に無い時は、作業コピーを探す：`git worktree list`、`~/.orca/bots/<名前>/`、`~/orca/workspaces/first-pr-practice/`（依頼216）。
 - 送る前に、ボットの SOUL.md の許可（PRまでか、main へ直接か）と本文の上げ方が合っているかを確かめる（食い違うとボットは提出を保留する。依頼216）。
