@@ -93,3 +93,12 @@ powershell -NoProfile -File docs/skills/failure-triage/失敗の仕分け.ps1 -T
   - PowerShell：`Get-ChildItem reports -Recurse -File -Filter *.md | Select-String -Pattern '語' -Encoding UTF8`
 - `findstr` は日本語を拾えない（0件になる）ので使わない。
 - 出力が化ける時は、先頭に `[Console]::OutputEncoding=[Text.Encoding]::UTF8;` を付ける。
+
+## 9. ハチの見張り報告で「止まった」と出た時（依頼215、2026-12-03）
+- 見張り報告（`reports/YYYY-MM-DD_見張り報告.md`）の行には**時刻が無く**、1日分が追記される。新しい行か古い行かは、ハチのログ（`..\first-pr-practice-claude-worker2\logs\claude-worker2-*.log`）で `見張り：異常を報告` の時刻を探して決める。
+- 「ログが90分以上更新されていません」は、**ログの最終更新時刻だけ**で判定している（`worker/Invoke-ClaudeWorker2.ps1` の `Test-WorkerHealth`）。アントは1件の処理中（Claude実行中）にログを書かないため、重い依頼では実行中でも出る。
+- 判定の前に確かめること（`確認基準.md` の「動いていない」基準に合わせる）：
+  1. アントのログ（`logs/worker-*.log`、UTF-16なので Git Bash なら `iconv -f UTF-16 -t UTF-8`）の最後の行が `モデル: …` で終わっていれば、**実行中**。止まりではない。
+  2. `オフラインのためスキップ` の回は、動けない時間として除く。
+  3. 次の回のログ・コミットが出ていれば、止まっていない。
+- 区分：実行中の誤報は「詰まり」でも「本当のエラー」でもない。ミスに数えない。
