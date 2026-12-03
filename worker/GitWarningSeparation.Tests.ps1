@@ -17,7 +17,7 @@ Describe 'Git warning separation' {
   }
   It 'status parsing ignores warnings and retains report paths' {
     $source = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'Invoke-ClaudeWorker2.ps1')
-    $start = $source.IndexOf('    $statusOutput = ')
+    $start = $source.IndexOf('    $ErrorActionPreference = ''Continue''', $source.IndexOf('# ワーカーと同じ条件'))
     $end = $source.IndexOf('    if ($entries.Count -eq 0)', $start)
     $code = $source.Substring($start, $end - $start)
     function git.exe { $global:LASTEXITCODE = 0; Write-Error 'warning: unable to access test'; '?? reports/example.md' }
@@ -30,10 +30,11 @@ Describe 'Git warning separation' {
   }
   It 'pull classification ignores warnings but retains diagnostic output' {
     $source = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'Watch-ClaudeWorker.ps1')
-    $start = $source.IndexOf('  $diagnostics = ')
+    $start = $source.IndexOf('  }', $source.IndexOf('    exit 0')) + 3
     $end = $source.IndexOf('  # ', $start)
     $code = $source.Substring($start, $end - $start)
     $out = @('warning: unable to access test', 'fatal: unrelated failure')
+    Add-Member -InputObject $out -MemberType ScriptMethod -Name Trim -Value { ($this -join "`n" ).Trim() }
     Invoke-Expression $code
     ($text -match 'unable to access') | Should Be $false
     $text | Should Match 'fatal: unrelated failure'
