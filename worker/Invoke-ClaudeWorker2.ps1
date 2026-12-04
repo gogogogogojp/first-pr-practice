@@ -294,7 +294,7 @@ inbox-claude2/$($request.Name) を読み、依頼を処理してください。
       # 起動を軽くする（MCP・ユーザー設定のプラグイン・フックを外す。依頼219）
       . (Join-Path $PSScriptRoot 'ワーカー軽量起動.ps1')
       $lightArgs = @(Get-WorkerLightLaunchArgs -WorkerDir $PSScriptRoot)
-      $claudeOutput = & claude -p $prompt --allowedTools 'Read,Edit,Write,Bash' --output-format stream-json --verbose @modelArgs @lightArgs 2>&1
+      $claudeOutput = & claude -p $prompt --allowedTools 'Read,Edit,Write,Bash' --permission-mode bypassPermissions --output-format stream-json --verbose @modelArgs @lightArgs 2>&1
       $claudeExit = $LASTEXITCODE
     } finally {
       $ErrorActionPreference = $previousPreference
