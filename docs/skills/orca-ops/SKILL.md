@@ -35,6 +35,7 @@ orca automations list  # 定期実行の一覧
 1. `inbox-orca-<名前>/YYYY-MM-DD_001_一巡の試験.md` に小さな依頼を置く（手本：`inbox-orca-test/`）。
 2. 合格の目安：報告書が依頼番号つきの名前で出る／許可カードで止まらない／`report-checker` がOK。
 3. 止まった時は `failure-triage` で区分を決める。
+4. 定期設定（automations）を試験する前に、そのボットの承認モードが「代わりに承認」かを確かめる。違えば最初の操作で承認待ちになる（依頼233：HACHIが停止）。
 
 ## 5. 仕事を渡す（送信）
 
