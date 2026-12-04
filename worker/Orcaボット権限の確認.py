@@ -5,9 +5,13 @@
 - Orcaの保存データ（profile-state.db）を読み取り専用で開く。書き込みはしない。
 - ワーカーは画面の無い場所（Session 0）で動き、orca CLIがOrcaにつながらないため、
   ファイルから直接確かめる。
-- 終了コード: 0=合格（承認を求める ask／代わりに承認 auto）/ 1=ボット無し
-  / 2=それ以外の権限 / 3=読めない
-- auto（代わりに承認）は親方の許可（2026-11-28）により合格扱い（依頼132）。
+- 終了コード: 0=合格（フルアクセス full-access）/ 1=ボット無し
+  / 2=それ以外の権限（ask・auto・Same as chats を含む）/ 3=読めない
+- 判定の基準（依頼270で変更）：親方の方針がフルアクセスに変わった（2026-12-05）。
+  変更前（依頼132）は ask／auto を合格、full-access を不合格としていた。
+  変更後は full-access だけを合格とする。
+- Same as chats（ボットに保存されていない）は、引き継ぎ先がフルアクセスでも不合格。
+  ボットごとに保存されていることを確かめるため（依頼261の案A）。
 """
 from __future__ import annotations
 
@@ -17,9 +21,8 @@ import pathlib
 import sqlite3
 import sys
 
-ASK = "ask"
-AUTO = "auto"  # 代わりに承認（依頼132で合格に追加）
-PASS_MODES = (ASK, AUTO)
+FULL_ACCESS = "full-access"  # フルアクセス（依頼270で合格の基準をこれに変更）
+PASS_MODES = (FULL_ACCESS,)
 
 
 def db_path() -> pathlib.Path:
@@ -62,10 +65,11 @@ def main() -> int:
         # 「Same as chats」= チャットの設定を引き継ぐ。Codexは個別設定(own)が優先される。
         override = (settings.get("agentPermissionOverrides") or {}).get(agent)
         inherited = override or settings.get("agentPermissionDefault")
-        print(f"ボット「{name}」（中身: {agent}）: Same as chats（引き継ぎ先: {inherited}）→ 承認モードではない扱い")
+        print(f"ボット「{name}」（中身: {agent}）: Same as chats（引き継ぎ先: {inherited}）→ ボットに保存されていないため不合格")
         return 2
-    print(f"ボット「{name}」（中身: {agent}）: 権限 = {mode}")
-    return 0 if mode in PASS_MODES else 2
+    ok = mode in PASS_MODES
+    print(f"ボット「{name}」（中身: {agent}）: 権限 = {mode} → {'合格' if ok else '不合格（期待: full-access）'}")
+    return 0 if ok else 2
 
 
 if __name__ == "__main__":

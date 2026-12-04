@@ -105,7 +105,8 @@ inbox/$($req.Name) の依頼を処理してください。
   # 起動を軽くする（MCP・ユーザー設定のプラグイン・フックを外す。依頼219）
   . (Join-Path $PSScriptRoot 'ワーカー軽量起動.ps1')
   $lightArgs = @(Get-WorkerLightLaunchArgs -WorkerDir $PSScriptRoot)
-  $claudeOutput = & claude -p $prompt --allowedTools "Read,Edit,Write,Bash" --output-format stream-json --verbose @modelArgs @lightArgs
+  # 権限モードをフルアクセス（承認カードを出さない）にする（依頼270・案C）。--allowedTools は残す。
+  $claudeOutput = & claude -p $prompt --allowedTools "Read,Edit,Write,Bash" --permission-mode bypassPermissions --output-format stream-json --verbose @modelArgs @lightArgs
   $claudeExit = $LASTEXITCODE
   # 切り替え前後の比較用に、利用枠の行にもモデル名を残す（依頼118）
   "利用枠: $(Save-ClaudeUsage -Lines $claudeOutput -RepoPath $RepoPath -Source 'ClaudeWorker')（モデル: $($modelChoice.Value)）" | Out-File -Append $logFile
