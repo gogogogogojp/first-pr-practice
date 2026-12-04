@@ -13,6 +13,8 @@ param(
   [int]$StaleMinutes = 90
 )
 $ErrorActionPreference = 'Stop'
+# Superpowers の画面つき壁打ちでロゴ画像を外から読まないようにする（依頼247）
+$env:SUPERPOWERS_DISABLE_TELEMETRY = '1'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 Set-Location -LiteralPath $RepoPath

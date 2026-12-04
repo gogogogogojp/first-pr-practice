@@ -8,6 +8,8 @@ param(
   [string]$Model = 'claude-sonnet-5-5'
 )
 $ErrorActionPreference = 'Stop'
+# Superpowers の画面つき壁打ちでロゴ画像を外から読まないようにする（依頼247）
+$env:SUPERPOWERS_DISABLE_TELEMETRY = '1'
 Set-Location $RepoPath
 
 $logDir = Join-Path $RepoPath 'logs'
