@@ -45,6 +45,13 @@ Describe "スキル同期.ps1" {
     $got | Should Be "使うAI（Claude Code／Codex）`n--from ant-claude`n.claude/skills`ndocs/ant/AGENTS.md`nx_Codex報告書.md`n"
   }
 
+  It "担当の名前「アント（Claude Code）」は .agents でも言い換えない（依頼243）" {
+    New-TestFile "$repo\docs\skills\alpha\SKILL.md" "Orca操作はアント（Claude Code）か親方へ。`nClaude Code など`n"
+    Invoke-SkillSync -RepoPath $repo -Apply | Out-Null
+    $got = [IO.File]::ReadAllText("$repo\.agents\skills\alpha\SKILL.md")
+    $got | Should Be "Orca操作はアント（Claude Code）か親方へ。`nCodex など`n"
+  }
+
   It "n8n系は .agents でも言い換えずにそのまま写す" {
     New-TestFile "$repo\docs\skills\n8n-demo\SKILL.md" "only in the Claude Code plugin`n"
     New-TestFile "$repo\docs\skills\using-n8n-mcp-skills\SKILL.md" "Claude Code plugin`n"

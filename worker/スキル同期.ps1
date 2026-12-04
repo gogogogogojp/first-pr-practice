@@ -24,8 +24,9 @@ $script:CodexRules = @(
   @{ From = '_Claude報告書';       To = '_Codex報告書' },
   @{ From = 'Claude Code';         To = 'Codex' }
 )
-# 言い換えると意味が壊れる語（両方を並べている所）。そのまま残す
-$script:CodexProtected = @('Claude Code／Codex', 'Claude Code・Codex', 'Claude Code / Codex')
+# 言い換えると意味が壊れる語（両方を並べている所・担当の名前）。そのまま残す
+# 「アント（Claude Code）」は担当の名前。言い換えると「アント（Codex）」になり担当ルールと食い違う（依頼243）
+$script:CodexProtected = @('Claude Code／Codex', 'Claude Code・Codex', 'Claude Code / Codex', 'アント（Claude Code）')
 
 function Convert-SkillTextForCodex {
   param([string]$Text)
