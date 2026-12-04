@@ -44,6 +44,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File docs/skills/test-runner/テ�
 - 新しい .ps1 は **UTF-8（BOM付き）** で保存する。BOMが無いと 5.1 で日本語が化けて文法エラーになる（依頼144で確認）。
   - 使い捨ての試験用 .ps1 も同じ。BOMが無いと日本語のファイル名を読み込めず、**エラーで止まらずに空の結果で進む**ことがある（依頼219：bashのヒアドキュメントで作った .ps1 で、引数が空のまま試験が通ってしまった）。bashで作る時は先頭に `printf '\xef\xbb\xbf'` を出す。
 - Pester（`Invoke-Pester`）を**直接**呼ぶ時は、テストファイルを**絶対パス**（または `.\` 付き）で渡す。`Greeting.Tests.ps1` のような名前だけだとコマンド名と見なされ、「用語 'Greeting.Tests.ps1' は、コマンドレット…として認識されません」で読み込めない（依頼008で発生）。`テスト実行.ps1` は中で絶対パスに直すので、こちらを使えば起きない。
+- PowerShellの道具が `uv_spawn`（EUNKNOWN）で起動に失敗したら、Bashから `powershell.exe -NoProfile -ExecutionPolicy Bypass -File <.ps1>` で実行する（依頼233・234で発生、依頼241で追記）。
 - `worker/CodexWorkerGuard.Tests.ps1` は独自形式。`powershell -NoProfile -ExecutionPolicy Bypass -File worker/CodexWorkerGuard.Tests.ps1` で直接回し、最後の「結果: N 件中 M 件失敗」を数える。
 - `warning: unable to access 'C:\Users\Admin/.config/git/ignore': Permission denied` は、Codexの作業場所の制限（サンドボックス）から出る警告と見られる。テストの合否には関係しない（依頼190で確認。ファイル自体は通常の権限で読める）。
 

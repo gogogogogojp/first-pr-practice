@@ -58,7 +58,8 @@ orca orchestration send --from ant-claude --to bot:<名前> --chat new --type ha
 - Orcaの端末の外から送った時、ボットの返信は届かない（`terminal_not_found: Terminal ant-claude has no live pane`。依頼216）。返事は待たず、報告書のファイル名で受け取る。
 - ボットの報告書が main に無い時は、作業コピーを探す：`git worktree list`、`~/.orca/bots/<名前>/`、`~/orca/workspaces/first-pr-practice/`（依頼216）。
 - 送る前に、ボットの SOUL.md の許可（PRまでか、main へ直接か）と本文の上げ方が合っているかを確かめる（食い違うとボットは提出を保留する。依頼216）。
-- 短い検収・質問は `--type question --chat new` で送り、「返信はチャットに1通・読むだけ」と書く。返事は `orca bot chats --bot <名前>` の last said（先頭だけ）と、`orca search "<件名の一部>"`（全文）で読む。再送はしない（依頼223：送信から約67秒で返事）。
+- 短い検収・質問は `--type question --chat new` で送り、「返信はチャットに1通・読むだけ」と書く。返事は `orca bot chats --bot <名前>` の last said（先頭だけ）で見る。全文の読み方は次の行。再送はしない（依頼223：送信から約67秒で返事）。
+- 検収の本文は、ひな形（`reports/2026-12-04_224-3_メンション検収の本文ひな形_RHINO報告書.md` の1章）を使う。先頭に「完成／未完成」・対象が main にあるか・この送信が何往復目か、を必ず入れる（依頼241）。
 - 返信の全文は `orca search "<件名の一部>" --json` を実行し、該当結果の `source.filePath` にある会話記録（.jsonl）を読む。`orca bot chats` の last said は先頭だけ表示される（依頼226・230）。
 - ボットが止まった時は、まず `orca worktree ps --since 1d` で `blocked on an approval`（承認待ち）を探す。承認待ちなら再送せず、親方に承認カードの許可を頼む（依頼230：夜間4人が着手1分後から7時間停止）。
 - 新しいチャット（`--chat new`）では、ボットの砂場（`~/.orca/bots/<名前>`）の外にあるリポジトリを**読むだけでも**承認待ちになることがある（依頼231：ANTが Glob/Read で送信9秒後に停止。Home Chat では通っていた）。本文の工夫では防げない。親方の承認設定が要る。
