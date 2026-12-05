@@ -1,5 +1,5 @@
 ﻿# 最大番号.ps1（依頼260・number-handling）
-# 受付（inbox・inbox-codex・inbox-codex2・inbox-claude2、processed も含む）と reports のファイル名から、
+# 受付（inbox・inbox-claude1・inbox-codex・inbox-codex2・inbox-claude2、processed も含む）と reports のファイル名から、
 # 依頼番号（YYYY-MM-DD_NNN_ の NNN）を機械で拾い、一番大きい番号と、重複の候補を出す。読むだけで書き換えない。
 # 終了コード：0＝重複の候補なし／1＝重複の候補あり（自分で直さずモコへ知らせる）／2＝対象フォルダが1つも無い
 param(
@@ -7,7 +7,7 @@ param(
   [int]$From = 100
 )
 
-$inboxDirs = @('inbox', 'inbox-codex', 'inbox-codex2', 'inbox-claude2')
+$inboxDirs = @('inbox', 'inbox-claude1', 'inbox-codex', 'inbox-codex2', 'inbox-claude2')
 $pattern = '^(\d{4}-\d{2}-\d{2})_(\d{3})(?:-\d{1,2})?_(.+)\.md$'
 
 function Get-NumberedFiles {
