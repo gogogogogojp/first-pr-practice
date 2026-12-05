@@ -105,3 +105,9 @@ powershell -NoProfile -File docs/skills/failure-triage/失敗の仕分け.ps1 -T
   2. `オフラインのためスキップ` の回は、動けない時間として除く。
   3. 次の回のログ・コミットが出ていれば、止まっていない。
 - 区分：実行中の誤報は「詰まり」でも「本当のエラー」でもない。ミスに数えない。
+
+## 10. 見張り報告で「直近3回の実行がすべて失敗」と出た時（依頼284、2026-12-05）
+- 判定は、Codexワーカーの直近3つのログに `FAILED|停止:|pull failed|commit failed|push failed` があるかだけで行う（`Test-WorkerHealth`）。
+- `停止: git push が失敗しました` の前に `! [rejected] main -> main (fetch first)` があれば、**他のワーカーと同時に push した競合**。区分は「詰まり」だが、次の回が pull → merge → push で自動で送る。
+- 確かめ方：`git fetch` の後、`git log origin/main --oneline | grep 'CodexWorker'` で、失敗した回のコミットが GitHub にあるか見る。あれば止まりではない。手で再実行しない。
+- 次の回が `オフラインのためスキップ` の間は送られない。接続が戻った最初の回で送られる。
