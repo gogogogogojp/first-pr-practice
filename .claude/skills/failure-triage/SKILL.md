@@ -52,6 +52,7 @@ powershell -NoProfile -File docs/skills/failure-triage/失敗の仕分け.ps1 -T
 ## 5. 道具そのものが起動しない時（依頼159、2026-12-01）
 
 - 例：PowerShell の道具が `Failed to spawn PowerShell ... EUNKNOWN: unknown error, uv_spawn` で失敗する。
+- 例：PowerShell の道具が `指定されたプログラムは実行できません。`（文字化けして出ることがある）で失敗する（依頼284・293）。
 - 区分は「本当のエラー（原因未確認）」。同じ道具で再試行を重ねない。
 - 代わりに Bash の道具から Windows のコマンドを直接呼ぶ。
   - `powercfg.exe //query ...` のように、`/` で始まる引数は `//` と2つ重ねる（Git Bash が道のりと取り違えるため）。
@@ -107,7 +108,10 @@ powershell -NoProfile -File docs/skills/failure-triage/失敗の仕分け.ps1 -T
 - 区分：実行中の誤報は「詰まり」でも「本当のエラー」でもない。ミスに数えない。
 
 ## 10. 見張り報告で「直近3回の実行がすべて失敗」と出た時（依頼284、2026-12-05）
-- 判定は、Codexワーカーの直近3つのログに `FAILED|停止:|pull failed|commit failed|push failed` があるかだけで行う（`Test-WorkerHealth`）。
+- 判定は、Codexワーカーの直近3回のログに `FAILED|停止:|pull failed|commit failed|push failed` があるかで行う（`Test-WorkerHealth`）。
+- 依頼293で次の2つを判定に入れた。
+  - `fetch first` の push 拒否だけの回は、**次の回で push できていれば失敗に数えない**（最新の回はまだ送れていないので失敗に数える）。
+  - `オフラインのためスキップ` だけの回は、成功にも失敗にも数えない（オフライン3回で誤って「復旧」と書かないため）。
 - `停止: git push が失敗しました` の前に `! [rejected] main -> main (fetch first)` があれば、**他のワーカーと同時に push した競合**。区分は「詰まり」だが、次の回が pull → merge → push で自動で送る。
 - 確かめ方：`git fetch` の後、`git log origin/main --oneline | grep 'CodexWorker'` で、失敗した回のコミットが GitHub にあるか見る。あれば止まりではない。手で再実行しない。
 - 次の回が `オフラインのためスキップ` の間は送られない。接続が戻った最初の回で送られる。

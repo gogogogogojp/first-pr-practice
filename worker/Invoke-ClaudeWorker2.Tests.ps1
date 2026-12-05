@@ -61,6 +61,39 @@ Describe 'watch recovery' {
     Test-WorkerHealth
     (Get-Content -Raw -Encoding UTF8 $report) | Should Not Match '復旧：'
   }
+  # 依頼293：fetch first の push 拒否と、オフラインの回の扱い
+  function Set-Run([int]$n, [string]$body, [int]$minutesAgo) {
+    $p = Join-Path $script:root ("repos/first-pr-practice-codex-worker2/logs/codex-worker2-$n.log")
+    Set-Content -Encoding UTF8 -LiteralPath $p -Value $body
+    (Get-Item -LiteralPath $p).LastWriteTime = (Get-Date).AddMinutes(-$minutesAgo)
+  }
+  $fetchFirst = " ! [rejected]        main -> main (fetch first)`n停止: git push が失敗しました (exit 1)"
+  $pushed = "From https://example`n   1a2b..3c4d  main       -> origin/main`nTo https://example`n   544f8c4..9c52d2a  main -> main`n$fetchFirst"
+  It 'does not count fetch-first push failures sent by the next run' {
+    Set-Run 1 $fetchFirst 30; Set-Run 2 $pushed 20; Set-Run 3 $pushed 10
+    Test-WorkerHealth
+    if (Test-Path $report) { (Get-Content -Raw -Encoding UTF8 $report) | Should Not Match '失敗の記録あり' }
+  }
+  It 'counts fetch-first failures not yet sent' {
+    $fetchOnly = "   1a2b..3c4d  main       -> origin/main`n$fetchFirst"
+    Set-Run 1 $fetchFirst 30; Set-Run 2 $fetchOnly 20; Set-Run 3 $fetchFirst 10
+    Test-WorkerHealth
+    (Get-Content -Raw -Encoding UTF8 $report) | Should Match '\[CodexWorker2\] 直近3回の実行がすべて失敗'
+  }
+  It 'still counts pull failures' {
+    $pull = "To https://example`n   544f8c4..9c52d2a  main -> main`n停止: git pull が失敗しました (exit 1)"
+    Set-Run 1 $pull 30; Set-Run 2 $pull 20; Set-Run 3 $pull 10
+    Test-WorkerHealth
+    (Get-Content -Raw -Encoding UTF8 $report) | Should Match '\[CodexWorker2\] 直近3回の実行がすべて失敗'
+  }
+  It 'does not treat offline skips as recovery' {
+    Add-WatchReport $targetNames[2] '直近3回の実行がすべて失敗の記録あり（ログを確認）'
+    $pull = '停止: git pull が失敗しました (exit 1)'
+    Set-Run 1 $pull 60; Set-Run 2 $pull 50; Set-Run 3 $pull 40
+    Set-Run 4 'オフラインのためスキップ' 30; Set-Run 5 'オフラインのためスキップ' 20; Set-Run 6 'オフラインのためスキップ' 10
+    Test-WorkerHealth
+    (Get-Content -Raw -Encoding UTF8 $report) | Should Not Match '\[CodexWorker2\] 復旧：'
+  }
   It 'only logs pull failures' {
     [IO.File]::WriteAllText($report, 'existing', $utf8)
     try { throw 'git pull failed' } catch { . ([scriptblock]::Create($catchIf.Extent.Text)) }

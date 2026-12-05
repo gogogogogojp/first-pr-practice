@@ -102,20 +102,36 @@ function Test-WorkerHealth {
     [pscustomobject]@{ Name = 'CodexWorker2';            Dir = (Join-Path $env:USERPROFILE 'repos\first-pr-practice-codex-worker2\logs'); Pattern = 'codex-worker2-*.log' }
   )
   foreach ($t in $targets) {
-    $logs = @()
+    $allLogs = @()
     if (Test-Path -LiteralPath $t.Dir) {
-      $logs = @(Get-ChildItem -LiteralPath $t.Dir -Filter $t.Pattern -File | Sort-Object LastWriteTime -Descending | Select-Object -First 3)
+      $allLogs = @(Get-ChildItem -LiteralPath $t.Dir -Filter $t.Pattern -File | Sort-Object LastWriteTime -Descending | Select-Object -First 50)
     }
-    if ($logs.Count -eq 0) {
+    if ($allLogs.Count -eq 0) {
       Add-WatchReport $t.Name 'ログが見つかりません（作業コピーの場所を確認）'
       continue
     }
-    $age = (Get-Date) - $logs[0].LastWriteTime
+    $age = (Get-Date) - $allLogs[0].LastWriteTime
     if ($age.TotalMinutes -gt $StaleMinutes) {
       Add-WatchReport $t.Name "ログが${StaleMinutes}分以上更新されていません（タスクの停止を確認）"
     }
-    $failed = @($logs | Where-Object {
-      (Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8) -match 'FAILED|停止:|pull failed|commit failed|push failed'
+    # 依頼293：「オフラインのためスキップ」だけの回は成功にも失敗にも数えない（誤った「復旧」を防ぐ）。
+    $failPattern = 'FAILED|停止:|pull failed|commit failed|push failed'
+    $runs = @(foreach ($l in $allLogs) {
+      $body = [string](Get-Content -LiteralPath $l.FullName -Raw -Encoding UTF8)
+      if ($body -match 'オフラインのためスキップ' -and $body -notmatch $failPattern) { continue }
+      [pscustomobject]@{ File = $l; Body = $body }
+    })
+    $logs = @($runs | Select-Object -First 3 | ForEach-Object { $_.File })
+    # 依頼293（284の改善案）：push 拒否（fetch first）だけの失敗は、次の回で push できていれば失敗に数えない。
+    $failed = @(for ($i = 0; $i -lt [Math]::Min(3, $runs.Count); $i++) {
+      $body = $runs[$i].Body
+      if ($body -notmatch $failPattern) { continue }
+      $pushOnly = ($body -match '\(fetch first\)') -and
+        ([regex]::Matches($body, '停止:[^\r\n]*').Count -eq [regex]::Matches($body, '停止: git push が失敗').Count) -and
+        ($body -notmatch 'FAILED|pull failed|commit failed')
+      $nextPushed = ($i -gt 0) -and ($runs[$i - 1].Body -match '[0-9a-f]+\.\.[0-9a-f]+\s+\S+\s+->\s+(?!origin/)\S+')  # push の成功行（fetch の「-> origin/main」は除く）
+      if ($pushOnly -and $nextPushed) { continue }
+      $runs[$i].File
     })
     if ($failed.Count -eq 3) {
       Add-WatchReport $t.Name '直近3回の実行がすべて失敗の記録あり（ログを確認）'
