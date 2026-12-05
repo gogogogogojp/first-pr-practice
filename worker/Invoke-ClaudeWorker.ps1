@@ -1,5 +1,6 @@
 ﻿# Invoke-ClaudeWorker.ps1
-# inbox/ の未処理依頼を Claude Code ヘッドレスで処理し、結果を push する
+# inbox-claude1/ の未処理依頼を Claude Code ヘッドレスで処理し、結果を push する
+# 依頼318（2026-12-05）：本隊の受付 inbox/ はANT（Orcaボット）へ切り替え。旧アントは予備役で、受付は inbox-claude1/。
 # 設計書: ~/workspace/claude-worker/DESIGN.md（方式1：タスクスケジューラ）
 # 注意: first-pr-practice は public リポジトリのため、業務データ・顧客名を含む依頼は流さないこと。
 param(
@@ -13,7 +14,8 @@ $env:SUPERPOWERS_DISABLE_TELEMETRY = '1'
 Set-Location $RepoPath
 
 $logDir = Join-Path $RepoPath 'logs'
-$processedDir = Join-Path $RepoPath 'inbox\processed'
+$inboxDir = Join-Path $RepoPath 'inbox-claude1'
+$processedDir = Join-Path $inboxDir 'processed'
 New-Item -ItemType Directory -Force -Path $logDir, $processedDir | Out-Null
 $logFile = Join-Path $logDir ("worker-{0:yyyyMMdd-HHmm}.log" -f (Get-Date))
 "=== worker start $(Get-Date -Format 'yyyy-MM-dd HH:mm') ===" | Out-File -Append $logFile
@@ -73,7 +75,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # 2. 未処理依頼の確認（なければ終了。ただし記録は保存してから終わる）
-$requests = Get-ChildItem -Path .\inbox -Filter *.md |
+$requests = Get-ChildItem -Path $inboxDir -Filter *.md |
   Where-Object { $_.Name -notlike 'README*' }
 if (-not $requests) {
   "no requests" | Out-File -Append $logFile
@@ -85,7 +87,7 @@ if (-not $requests) {
 #    失敗した依頼は processed に移さず inbox に残す（設計書の安全ルール通り）。
 foreach ($req in $requests) {
   $prompt = @"
-inbox/$($req.Name) の依頼を処理してください。
+inbox-claude1/$($req.Name) の依頼を処理してください。
 - 作業範囲は、依頼ファイルに範囲の指定がある場合はその指定を優先してください。指定がない場合の既定はこのリポジトリ内のみです
 - 結果は依頼ファイルの「## 結果」欄に追記してください
 - 金銭・対人関係・外部への送信を伴う内容は実行せず、結果欄に「要承認」と書いてください

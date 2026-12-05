@@ -1,7 +1,7 @@
 # inbox/ の使い方
 
-モコが依頼ファイルをここに置くと、ごとうの PC のタスクスケジューラが
-30分ごとに `worker/Invoke-ClaudeWorker.ps1` を実行し、Claude Code（ヘッドレス）が処理する。
+モコが依頼ファイルをここに置くと、ANT（Orcaボット）の定期実行が10分ごとに処理する（依頼318で切り替え、2026-12-05）。
+依頼が無い回は事前確認（`worker/Test-AntInbox.ps1`）で休む。旧アント（`worker/Invoke-ClaudeWorker.ps1`）は予備役で、受付は `inbox-claude1/`。
 処理済みは `inbox/processed/` へ移動する。失敗した依頼はここに残る。
 
 ## 依頼ファイルの形式
