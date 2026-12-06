@@ -1,0 +1,19 @@
+{
+  "name": "mailbox-local",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI共通の郵便受け（第1段階：PCの中だけ）。SQLite＋MCP＋チャット画面。",
+  "scripts": {
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.mjs\"",
+    "mcp": "node src/mcp-server.mjs",
+    "viewer": "node src/viewer.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}

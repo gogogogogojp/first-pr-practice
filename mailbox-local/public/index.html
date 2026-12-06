@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI共通の郵便受け</title>
+<style>
+  :root { color-scheme: dark; --bg:#14161a; --panel:#1c1f26; --line:#2b303a; --text:#e6e8ec; --sub:#8b93a1;
+          --ok:#3fb27f; --idle:#7b8494; --stuck:#e5534b; --unk:#d9a441; --me:#2a4a7a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.6 "Yu Gothic UI","Meiryo",system-ui,sans-serif; height:100vh; display:flex; flex-direction:column; }
+  header { padding:10px 16px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:16px; margin:0; }
+  header .note { color:var(--sub); font-size:12px; }
+  #tabs { display:flex; gap:4px; padding:8px 12px 0; border-bottom:1px solid var(--line); overflow-x:auto; }
+  .tab { background:transparent; color:var(--sub); border:1px solid transparent; border-bottom:none; padding:6px 12px; border-radius:8px 8px 0 0; cursor:pointer; white-space:nowrap; font:inherit; }
+  .tab.active { background:var(--panel); color:var(--text); border-color:var(--line); }
+  .tab .n { color:var(--sub); font-size:11px; margin-left:4px; }
+  main { flex:1; display:flex; min-height:0; }
+  #chat { flex:1; display:flex; flex-direction:column; min-width:0; }
+  #log { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:760px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
+  .msg.me { align-self:flex-end; background:var(--me); border-color:#3b64a1; }
+  .meta { color:var(--sub); font-size:12px; display:flex; flex-wrap:wrap; gap:8px; margin-bottom:2px; }
+  .meta .from { color:var(--text); font-weight:600; }
+  .badge { border:1px solid var(--line); border-radius:999px; padding:0 8px; font-size:11px; }
+  .badge.request { color:#9cc4ff; } .badge.result { color:#8de0b4; } .badge.record { color:#c9b6ff; } .badge.file { color:#ffcf8a; }
+  .body { white-space:pre-wrap; word-break:break-word; }
+  .empty { color:var(--sub); text-align:center; margin-top:40px; }
+  form { border-top:1px solid var(--line); padding:10px 16px; display:grid; grid-template-columns:auto auto 1fr auto; gap:8px; align-items:end; background:var(--panel); }
+  form select, form textarea, form button { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:6px 8px; }
+  form textarea { resize:vertical; min-height:42px; max-height:160px; }
+  form button { background:#2f6fd1; border-color:#2f6fd1; cursor:pointer; padding:8px 16px; }
+  form button:disabled { opacity:.5; cursor:default; }
+  #err { color:var(--stuck); font-size:12px; padding:0 16px 6px; background:var(--panel); min-height:0; }
+  aside { width:300px; border-left:1px solid var(--line); background:var(--panel); overflow-y:auto; padding:12px; flex-shrink:0; }
+  aside h2 { font-size:13px; margin:0 0 8px; color:var(--sub); font-weight:600; }
+  .agent { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:8px; background:var(--bg); }
+  .agent .top { display:flex; align-items:center; gap:8px; }
+  .dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  .active .dot { background:var(--ok); } .idle .dot { background:var(--idle); } .stuck .dot { background:var(--stuck); } .unknown .dot { background:var(--unk); }
+  .agent .name { font-weight:600; flex:1; }
+  .agent .label { font-size:12px; }
+  .active .label { color:var(--ok); } .stuck .label { color:var(--stuck); } .unknown .label { color:var(--unk); } .idle .label { color:var(--idle); }
+  .agent .sub { color:var(--sub); font-size:12px; margin-top:2px; word-break:break-word; }
+  @media (max-width: 800px) { aside { display:none; } form { grid-template-columns:1fr 1fr; } form textarea { grid-column:1 / -1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>📮 AI共通の郵便受け</h1>
+  <span class="note">この画面はPCの中だけです（127.0.0.1）。パスワード・APIキーは書かないでください。</span>
+</header>
+<div id="tabs"></div>
+<main>
+  <section id="chat">
+    <div id="log"></div>
+    <div id="err"></div>
+    <form id="form">
+      <select id="to" title="宛先"></select>
+      <select id="kind" title="種類"><option value="chat">会話</option><option value="request">依頼</option></select>
+      <textarea id="body" placeholder="ここに書く（Ctrl+Enter で送る）" required></textarea>
+      <button id="send" type="submit">送る</button>
+    </form>
+  </section>
+  <aside>
+    <h2>AIの動作表示</h2>
+    <div id="agents"></div>
+  </aside>
+</main>
+<script>
+  const KIND = { chat:'会話', request:'依頼', result:'結果', file:'資料', record:'記録' };
+  const STATE = { unread:'未読', seen:'確認済み', done:'対応済み', withdrawn:'取り下げ' };
+  const UNCLASSIFIED = '（未分類）';
+  let current = UNCLASSIFIED, projects = [], extraTabs = new Set(), lastKey = '', agentNames = [];
+
+  const $ = (id) => document.getElementById(id);
+  function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function ago(ms) {
+    if (ms == null) return '記録なし';
+    const m = Math.floor(ms / 60000);
+    if (m < 1) return 'たった今';
+    if (m < 60) return m + '分前';
+    const hh = Math.floor(m / 60);
+    return hh < 48 ? hh + '時間前' : Math.floor(hh / 24) + '日前';
+  }
+  const fmt = (iso) => new Date(iso).toLocaleString('ja-JP', { hour12:false, month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' });
+  async function api(path, opt) {
+    const r = await fetch(path, opt);
+    const j = await r.json();
+    if (!r.ok || j.ok === false) throw new Error(j.message || j.error || r.status);
+    return j;
+  }
+
+  function renderTabs() {
+    const names = new Map(projects.map((p) => [p.project, p.n]));
+    extraTabs.forEach((n) => { if (!names.has(n)) names.set(n, 0); });
+    if (!names.has(UNCLASSIFIED)) names.set(UNCLASSIFIED, 0);
+    const box = $('tabs'); box.replaceChildren();
+    for (const [name, n] of names) {
+      const b = h('button', 'tab' + (name === current ? ' active' : ''), name);
+      b.append(h('span', 'n', String(n)));
+      b.onclick = () => { current = name; lastKey = ''; refresh(); };
+      box.append(b);
+    }
+    const add = h('button', 'tab', '＋');
+    add.title = 'プロジェクトを足す';
+    add.onclick = () => { const n = (prompt('新しいプロジェクト名') || '').trim(); if (n) { extraTabs.add(n); current = n; lastKey = ''; refresh(); } };
+    box.append(add);
+  }
+
+  function renderMessages(list) {
+    const key = current + ':' + list.map((m) => m.id + m.state + (m.assignee || '')).join(',');
+    if (key === lastKey) return;
+    lastKey = key;
+    const log = $('log');
+    const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+    log.replaceChildren();
+    if (!list.length) log.append(h('div', 'empty', 'このプロジェクトには、まだ通がありません。'));
+    for (const m of list) {
+      const box = h('div', 'msg' + (m.sender === '親方' ? ' me' : ''));
+      const meta = h('div', 'meta');
+      meta.append(h('span', 'from', m.sender), h('span', '', '→ ' + m.recipient), h('span', 'badge ' + m.kind, KIND[m.kind] || m.kind),
+        h('span', 'badge', STATE[m.state] || m.state));
+      if (m.assignee) meta.append(h('span', '', '担当：' + m.assignee));
+      if (m.reply_to) meta.append(h('span', '', '返事：#' + m.reply_to));
+      meta.append(h('span', '', '#' + m.id + '  ' + fmt(m.created_at)));
+      box.append(meta, h('div', 'body', m.body));
+      log.append(box);
+    }
+    if (nearBottom || !log.dataset.init) { log.scrollTop = log.scrollHeight; log.dataset.init = '1'; }
+  }
+
+  function renderAgents(list) {
+    const box = $('agents'); box.replaceChildren();
+    for (const a of list) {
+      const el = h('div', 'agent ' + a.status);
+      const top = h('div', 'top');
+      top.append(h('span', 'dot'), h('span', 'name', a.name), h('span', 'label', a.label));
+      el.append(top);
+      let sub = '最後の動き：' + ago(a.ago_ms);
+      if (a.pending) sub += '／未処理の依頼 ' + a.pending + '件';
+      el.append(h('div', 'sub', sub));
+      if (a.activity) el.append(h('div', 'sub', '📝 ' + a.activity));
+      box.append(el);
+    }
+    const names = list.map((a) => a.name);
+    if (names.join() !== agentNames.join()) {
+      agentNames = names;
+      const to = $('to'); const keep = to.value; to.replaceChildren();
+      to.append(new Option('だれでも（anyone）', 'anyone'));
+      names.forEach((n) => to.append(new Option(n, n)));
+      if (keep) to.value = keep;
+    }
+  }
+
+  async function refresh() {
+    try {
+      const [p, m, a] = await Promise.all([
+        api('/api/projects'), api('/api/messages?project=' + encodeURIComponent(current)), api('/api/agents'),
+      ]);
+      projects = p.projects; renderTabs(); renderMessages(m.messages); renderAgents(a.agents);
+      $('err').textContent = '';
+    } catch (e) { $('err').textContent = '読み込みに失敗：' + e.message; }
+  }
+
+  $('form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = $('send'); btn.disabled = true;
+    try {
+      await api('/api/messages', { method:'POST', headers:{ 'content-type':'application/json' },
+        body: JSON.stringify({ to: $('to').value, kind: $('kind').value, body: $('body').value, project: current === UNCLASSIFIED ? '' : current }) });
+      $('body').value = ''; $('err').textContent = ''; lastKey = ''; await refresh();
+    } catch (e) { $('err').textContent = '送れませんでした：' + e.message; }
+    btn.disabled = false;
+  });
+  $('body').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('form').requestSubmit(); });
+
+  refresh(); setInterval(refresh, 3000);
+</script>
+</body>
+</html>
