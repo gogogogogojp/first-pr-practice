@@ -23,3 +23,4 @@
 - 依頼347（ANT）：Git書き込みはCodexへ配らない決まり（案A）を orca-ops・docs/ant/CLAUDE.md・inbox-codex/README.md に追記。
 - 依頼348（ANT）：未追跡logs削除は、承認1,634件に対し現状1,672件（38件多い）のため削除せず要承認で止めた。
 - 依頼349（ANT）：inbox-codex2/README.md に案Aの注意書きを追記。.agents版orca-opsを正本と同じにそろえた。
+- 依頼350：未追跡logsの削除は件数が承認（1,672）を超え1,683件のため実施せず、要承認で止めた。
