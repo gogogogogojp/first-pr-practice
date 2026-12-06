@@ -23,3 +23,6 @@
 
 - 報告書名：「2026-12-07_349_inbox-codex2注意書き追記とorca-ops同期確認_アント報告書.md」（reports/へ）。
 - 先頭に判定。末尾に確認基準チェックの1行。
+
+## 結果
+判定：完成（ANT 2026-12-07 05:37）。inbox-codex2/README.md へ案Aの注意書きを追記。.agents版orca-opsを正本と同じにそろえた（他スキルは触らず）。詳細は reports/2026-12-07_349_inbox-codex2注意書き追記とorca-ops同期確認_アント報告書.md。

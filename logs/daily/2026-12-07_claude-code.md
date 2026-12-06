@@ -21,3 +21,5 @@
 - 依頼344：Codexワーカー2のstash@{0}を代行drop（0件に）、依頼340を閉じた。依頼322は結果欄に先行の「要確認」があるため飛ばした。
 - ANT：依頼346（.git読み取り専用の原因確認と対策設計）を処理。報告書を reports/ に出した。
 - 依頼347（ANT）：Git書き込みはCodexへ配らない決まり（案A）を orca-ops・docs/ant/CLAUDE.md・inbox-codex/README.md に追記。
+- 依頼348（ANT）：未追跡logs削除は、承認1,634件に対し現状1,672件（38件多い）のため削除せず要承認で止めた。
+- 依頼349（ANT）：inbox-codex2/README.md に案Aの注意書きを追記。.agents版orca-opsを正本と同じにそろえた。
