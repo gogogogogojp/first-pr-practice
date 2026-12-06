@@ -93,6 +93,12 @@ orca orchestration send --from ant-claude --to bot:<名前> --chat new --type ha
 - **Orcaの操作（`orca ...` の実行・試験）を含む依頼は、Codexワーカーへ渡さない**。
   - Codexの砂場からは `runtime_access_denied`（`orca-runtime.json` の読み取りが EPERM）で必ず失敗する。再試行では直らない（依頼221で3回連続失敗）。
   - Orca操作はアント（Claude Code）か親方へ。Codexには設計・文書だけを切り出して渡す。
+- **Gitの書き込みを含む依頼も、Codexワーカーへ配らない**（案A。依頼346・347、2026-12-07）。
+  - 対象：stash の drop・作成、ブランチ作成、commit、reset、rebase、PR用のブランチ作成など、`.git` の中身を変える操作。
+  - 理由：Codexは `--sandbox workspace-write` で動き、`.git` は書けない（故障ではなく安全設定。依頼208・340で停止）。再試行では直らず、3回失敗の保留に入って利用枠を無駄にする。設定は緩めない（緩めるなら親方の承認）。
+  - 配り先：アント（本隊）かClaudeワーカーの受付（`inbox-claude2/` など）。
+  - 影響しない作業：reports・docs などの作業コピー内のファイルの作成・編集、読み取り・調査。commit と push はワーカーのスクリプトが代行する。
+  - 配る前の確認：依頼文に stash／branch／reset／rebase／commit／PR作成などの語が無いか見る。あれば Codex の受付（`inbox-codex/`・`inbox-codex2/`）へ置かない。
 
 ## 7. 予備役へ回す時の注意点（依頼334、224-1報告書より。2026-12-06）
 
@@ -106,7 +112,7 @@ orca orchestration send --from ant-claude --to bot:<名前> --chat new --type ha
 | 5分待っても「受け取りました」が見えない引き取り（軽作業） | 旧ハチ（Claudeワーカー2） | `inbox-claude2/` | 見張り・短い確認・調査・小修正だけ。 |
 | 重い実行作業の引き取り | 予備役の対象外 | ― | アント（実行）へ回す。 |
 
-- Orca操作を含む作業は、Codexの受付へ置かない（6章）。
+- Orca操作を含む作業と、Gitの書き込みを含む作業は、Codexの受付へ置かない（6章）。
 
 ### 7-2. 同じ依頼を二重に動かさない
 

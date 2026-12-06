@@ -20,3 +20,4 @@
 - 許可③を、ANTだけに足して1往復を試す（時間は親方が決める）。
 - 依頼344：Codexワーカー2のstash@{0}を代行drop（0件に）、依頼340を閉じた。依頼322は結果欄に先行の「要確認」があるため飛ばした。
 - ANT：依頼346（.git読み取り専用の原因確認と対策設計）を処理。報告書を reports/ に出した。
+- 依頼347（ANT）：Git書き込みはCodexへ配らない決まり（案A）を orca-ops・docs/ant/CLAUDE.md・inbox-codex/README.md に追記。
