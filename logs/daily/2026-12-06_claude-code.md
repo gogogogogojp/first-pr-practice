@@ -28,4 +28,5 @@
 - やっていないこと：③の設定追加（10人が動作中で、承認カードで止まるおそれ）、④push、クラウドへの公開、アカウント作成。
 - 要確認：モコ（Muse）の種類、ChatGPTのプラン、10人のうち種類が不明な6人、③を入れる時間帯。
 - 次にやること：③を1人だけに足して試す（時間は親方が決める）。第2段階の前に、無料の公開方法の案を出す。
+- Codexプラグイン導入（親方の依頼）：OpenAI公式の `codex@openai-codex` 版1.0.6を、ユーザー全体（scope: user）に入れた。入れ方は `claude plugin marketplace add openai/codex-plugin-cc` と `claude plugin install codex@openai-codex`。Codex本体は0.172.0で、ChatGPTでログイン済みを確認。無料。使うには新しい会話か `/reload-plugins` が要る。停止時のレビュー確認（review gate）は同梱だが、初期は無効のまま（有効化していない）。
 - 依頼342：Codexワーカー2の保留の原因を確認。通信不良ではなく .git 読み取り専用が原因のため、解除せず要判断で報告（ANT）。

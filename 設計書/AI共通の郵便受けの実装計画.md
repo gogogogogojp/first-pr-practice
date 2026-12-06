@@ -65,8 +65,26 @@ agmsgへの変更は何もしません。
 
 ## 6. 10人のワーカー
 
-画面（Orca）で読み取れた名前：ANT・HACHI・ELEPHANT・RHINO・PORPOISE・SEAL・owl・codex2・slack-claude・slack-codex。種類（Claude Code／Codex）は、設計書やリポジトリで裏づけがあるものだけ確定とする（ant＝claude-045、owl＝codex-045、hachi＝hachi-045）。ほかは**未確認**。
-同時に動かす人数の上限は、PCの負荷を見て決める（未確認）。
+リポジトリの記録で、10人の名前と種類が裏づけられた（2026-12-07。依頼261・271・300の「ボット10人」と、三役体制の設計書の表）。
+
+| 名前（郵便受けの名前） | 種類 | 役割（資料の記載） | 裏づけ |
+|---|---|---|---|
+| ANT | Claude（Orcaボット。依頼318で旧アントから切り替え） | 司令塔＋実行 | inbox/README・三役体制の設計書 |
+| HACHI | Claude（画面の表示はHaiku） | 見張り＋軽い実行 | 三役体制の設計書・画面 |
+| RHINO | Claude（Sonnet 5.5） | 実行 | 三役体制の設計書 |
+| ELEPHANT | Claude（Sonnet 5.5） | 実行＋下準備 | 三役体制の設計書 |
+| slack-claude | Claude（Slack接続済み） | Slack用（外部送信は要承認） | 日報 2026-11-29・依頼300 |
+| owl | Codex | 検収 | 三役体制の設計書 |
+| codex2 | Codex | 実行 | 三役体制の設計書 |
+| SEAL | Codex（GPT-6.2 Sol） | 実行 | 三役体制の設計書 |
+| PORPOISE（finless porpoise） | Codex（GPT-6.2 Sol） | 実行＋先回り | 三役体制の設計書 |
+| slack-codex | Codex（Slack接続済み） | Slack用（外部送信は要承認） | 日報 2026-11-29・依頼300 |
+
+- Claude系5人・Codex系5人。画面（Orca）で読み取った10個の名前と、すべて一致した。
+- 注意：三役体制の設計書は2026-12-01〜03の記録。その後の変更（モデルの入れ替えなど）があれば、表がずれている可能性がある。Orcaの現在の設定は、まだ読んでいない（鍵や設定の中身に触れないため）。
+- 上の名前を、郵便受けの `MAILBOX_AGENT` と、画面の並びの初期値（`DEFAULT_ROSTER`）にそのまま使う。
+- slack-claude・slack-codex は、Slackへの外部送信のおそれがあるため、郵便受けにつなぐのは最後にする（要承認）。
+- 同時に動かす人数の上限は、PCの負荷を見て決める（未確認）。
 
 ## 7. 許可リストの状態（2026-12-06）
 
