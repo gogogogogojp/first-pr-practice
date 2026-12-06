@@ -3,9 +3,14 @@
 param([string]$RepoPath = (Get-Location).Path)
 
 function Invoke-GitRead([string[]]$GitArgs) {
-  $out = & git.exe -c core.quotepath=off -C $RepoPath @GitArgs 2>&1
-  if ($LASTEXITCODE -ne 0) { throw "git $($GitArgs -join ' ') に失敗: $out" }
-  return @($out | ForEach-Object { "$_" } | Where-Object { $_ -ne '' })
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    $out = & git.exe -c core.quotepath=off -C $RepoPath @GitArgs 2>&1
+    $code = $LASTEXITCODE
+  } finally { $ErrorActionPreference = $previous }
+  if ($code -ne 0) { throw "git $($GitArgs -join ' ') に失敗: $out" }
+  return @($out | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { "$_" } | Where-Object { $_ -ne '' })
 }
 
 try {
