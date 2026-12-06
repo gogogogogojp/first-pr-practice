@@ -11,6 +11,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import * as mb from '../src/db.mjs';
 import { startViewer } from '../src/viewer.mjs';
+import { agentFromArgs } from '../src/mcp-server.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SERVER = resolve(here, '..', 'src', 'mcp-server.mjs');
@@ -187,6 +188,34 @@ test('MCP：自分の名前（agent）が無いと断る', async () => {
     const r = await call(client, 'mailbox_post', { to: 'owl', kind: 'chat', body: 'こんにちは' });
     assert.equal(r.isError, true);
     assert.equal(r.data.error, 'agent_required');
+  } finally {
+    await client.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('MCP：起動コマンドの --agent 引数で名前を渡せる（Orcaのボット用）', async () => {
+  assert.equal(agentFromArgs(['--agent', 'ANT']), 'ANT');
+  assert.equal(agentFromArgs(['--agent=owl']), 'owl');
+  assert.equal(agentFromArgs(['--agent']), undefined);
+  assert.equal(agentFromArgs(['--agent', '--other']), undefined);
+  assert.equal(agentFromArgs([]), undefined);
+
+  const dir = mkdtempSync(join(tmpdir(), 'mailbox-test-'));
+  const env = { ...process.env, MAILBOX_DB: join(dir, 'm.sqlite') };
+  delete env.MAILBOX_AGENT;
+  const client = new Client({ name: 'argname', version: '0.0.0' });
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ['--disable-warning=ExperimentalWarning', SERVER, '--agent', 'ANT'],
+      env,
+      stderr: 'ignore',
+    }),
+  );
+  try {
+    const r = await call(client, 'mailbox_post', { to: 'owl', kind: 'chat', body: '引数で名前を渡しました' });
+    assert.equal(r.data.message.sender, 'ANT');
   } finally {
     await client.close();
     rmSync(dir, { recursive: true, force: true });

@@ -145,9 +145,18 @@ export function rosterFromEnv() {
   return v ? v.split(',').map((s) => s.trim()).filter(Boolean) : mb.DEFAULT_ROSTER;
 }
 
+// 起動コマンドの `--agent 名前`（または `--agent=名前`）から、自分の名前を読む。
+// Orca の `orca bot tools add` は環境変数を渡せないため、この形でも名前を渡せるようにしてある。
+export function agentFromArgs(argv = process.argv.slice(2)) {
+  const i = argv.findIndex((a) => a === '--agent' || a.startsWith('--agent='));
+  if (i < 0) return undefined;
+  const value = argv[i].includes('=') ? argv[i].slice(argv[i].indexOf('=') + 1) : argv[i + 1];
+  return value && !value.startsWith('--') ? value : undefined;
+}
+
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   const db = mb.openDb();
-  const server = createServer(db);
+  const server = createServer(db, { defaultAgent: agentFromArgs() ?? process.env.MAILBOX_AGENT });
   await server.connect(new StdioServerTransport());
 }
