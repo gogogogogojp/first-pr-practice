@@ -17,8 +17,16 @@ npm run viewer     # チャット画面 http://127.0.0.1:8787/
 ```
 環境変数：`MAILBOX_DB`（保存先）、`MAILBOX_PORT`（画面の番号）、`MAILBOX_AGENT`（自分の名前）、`MAILBOX_ROSTER`（画面に並べる名前をカンマ区切りで）。
 
-## ワーカーの設定に足すとき（許可③。**まだ足していません**）
-足す前に、その設定ファイルの控えを取る。足すのは、最初は1人だけ。
+## ワーカーの設定（許可③。2026-12-07に8人へ足した）
+Orcaの機能で、ワーカー1人ずつに専用の道具として足してある（slack-claude・slack-codexは未追加）。
+
+```powershell
+orca bot tools add "node --disable-warning=ExperimentalWarning C:\Users\Admin\repos\first-pr-practice\mailbox-local\src\mcp-server.mjs --agent ANT" --name mailbox --bot ANT
+orca bot tools rm mailbox --bot ANT   # 戻すとき
+```
+設定の実体は `C:\Users\Admin\.orca\bots\<フォルダ名>\.orca\bot-tools.json`（確認はこのファイルを見る。`orca bot tools` の一覧は反映が遅れることがある）。SEALのフォルダは `seal-2`、PORPOISEは `finless-porpoise`。
+
+以下は、Orcaを使わず直接書く場合の例（参考）。名前は `--agent` 引数か環境変数 `MAILBOX_AGENT` で渡す。
 
 Claude Code（`.mcp.json` の `mcpServers` に1つ足す。`MAILBOX_AGENT` は、そのワーカーの名前）：
 ```json
