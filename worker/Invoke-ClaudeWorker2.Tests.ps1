@@ -128,4 +128,20 @@ Describe 'watch recovery' {
     Test-Path $report | Should Be $false
     (Get-Content -Raw -Encoding UTF8 $logFile) | Should Match '最新化'
   }
+  It 'only logs watch findings while the pull has failed' {
+    $script:WatchLogOnly = $true
+    try {
+      Add-WatchReport $targetNames[0] 'ログが90分以上更新されていません（タスクの停止を確認）'
+      Test-Path $report | Should Be $false
+      (Get-Content -Raw -Encoding UTF8 $logFile) | Should Match 'ログのみ'
+    } finally { $script:WatchLogOnly = $false }
+  }
+  It 'runs the watch even when the pull fails, then rethrows the pull error' {
+    $text = [IO.File]::ReadAllText($source, $utf8)
+    $pullIdx   = $text.IndexOf('Invoke-Git pull --ff-only')
+    $watchIdx  = $text.IndexOf('try { Test-WorkerHealth }')
+    $throwIdx  = $text.IndexOf('if ($pullError) { throw $pullError }')
+    $catchIdx  = $text.IndexOf('$pullError = $_.Exception.Message')
+    ($pullIdx -gt 0 -and $pullIdx -lt $catchIdx -and $catchIdx -lt $watchIdx -and $watchIdx -lt $throwIdx) | Should Be $true
+  }
 }

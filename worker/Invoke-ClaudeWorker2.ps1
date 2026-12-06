@@ -12,6 +12,7 @@ param(
   # 見張り：この分数より長く更新されていないログを異常とみなす（30分間隔の2回分＋余裕）
   [int]$StaleMinutes = 90
 )
+$script:WatchLogOnly = $false
 $ErrorActionPreference = 'Stop'
 # Superpowers の画面つき壁打ちでロゴ画像を外から読まないようにする（依頼247）
 $env:SUPERPOWERS_DISABLE_TELEMETRY = '1'
@@ -83,6 +84,8 @@ function Save-Records([string]$message) {
 
 # 見張りの報告。同じ内容は同じ日に1回だけ書く（30分ごとの重複を防ぐ）。
 function Add-WatchReport([string]$Key, [string]$Detail) {
+  # 依頼341：pull失敗中は作業ツリーを変えない（未コミット変更で次回のpullが止まるのを防ぐ）ため、ログだけに書く。
+  if ($script:WatchLogOnly) { Write-Log "見張り（最新化の失敗中のためログのみ）：[$Key] $Detail"; return }
   $reportPath = Join-Path $reportsDir ((Get-Date -Format 'yyyy-MM-dd') + '_見張り報告.md')
   $line = "- [$Key] $Detail"
   if (-not (Test-Path -LiteralPath $reportPath)) {
@@ -247,16 +250,26 @@ try {
   Write-Log '起動'
 
   # 2. 最新化（分岐した場合は自動で直さず停止する）
-  if (Test-TrackedChanges) {
-    throw '追跡中のファイルに未コミットの変更があるため、pullせずに停止しました（作業ツリーに残しています）'
+  # 依頼341：最新化に失敗しても見張りは実行する。見張りのあとで同じ失敗を投げ直して停止する。
+  $pullError = $null
+  try {
+    if (Test-TrackedChanges) {
+      throw '追跡中のファイルに未コミットの変更があるため、pullせずに停止しました（作業ツリーに残しています）'
+    }
+    Invoke-Git pull --ff-only | Out-Null
+  } catch {
+    $pullError = $_.Exception.Message
+    $script:WatchLogOnly = $true
+    Write-Log "最新化に失敗したため、見張りだけ実行してから停止します: $pullError"
   }
-  Invoke-Git pull --ff-only | Out-Null
 
   # 3. 見張り（Claude は呼ばない）
   try { Test-WorkerHealth } catch { Write-Log "見張りの確認で失敗: $($_.Exception.Message)" }
 
   # 3の2. 詰まりの自動直し（決まったパターンだけ。依頼096）
   Repair-CodexUntrackedReports
+
+  if ($pullError) { throw $pullError }
 
   # 4. 軽い作業の依頼（受付は inbox-claude2/。README は除く）
   $requests = @(Get-ChildItem -LiteralPath $inboxDir -Filter '*.md' -File |
