@@ -114,5 +114,6 @@ agmsgへの変更は何もしません。
 - 2026-12-06 PCのClaude Code：許可③（ワーカーの設定への追加）は**まだ実行していない**。理由：10人のワーカーが動いている最中で、設定を足すと承認カードが出て止まるおそれがあるため。設定の書き方は `mailbox-local/README.md` に用意済み。次：親方の決めた時間に、まず1人だけに足して試す。
 - 2026-12-07 PCのClaude Code：許可③-1・③-2・④・⑭を実行した。ANTに設定を足し、依頼→取る→結果の1往復に成功（通の1・2）。残り7人（HACHI・RHINO・ELEPHANT・owl・codex2・SEAL・PORPOISE）は設定のみで、往復は未試験。Codex側は承認カードで止まる可能性があり未確認。チャット画面はログイン時の自動起動に登録済み（127.0.0.1のみ）。
 - 2026-12-07 PCのClaude Code：**owl（Codex系）で1往復に成功。** 依頼（通3）→owlが取る→結果（通4）→done。約1分。承認カードでは止まらなかった。Codex系の残り3人（codex2・SEAL・PORPOISE）は未試験。
+- 2026-12-07 PCのClaude Code：**残り6人（HACHI・RHINO・ELEPHANT・codex2・SEAL・PORPOISE）も1往復に成功。** 通5〜10、約2分で全員done。これで8人（ANT・owl含む）が往復済み。slack-claude・slack-codex は未接続。起こす際に orca の送信が一時エラー（no_active_sender_terminal）になったが、再試行で通った。
 - 2026-12-07 PCのClaude Code：**注意：GitHubのリポジトリは公開（PUBLIC）。** ワーカーの「記録を保存する」定期作業が、④の承認より前に私のファイル（mailbox-local・本計画・日報）を自動でpushしていた。私のファイルの秘密文字列の検査では、本物の秘密は無し（疑似の試験文字列のみ）。ただしファイルにPCのパス（C:\Users\Admin\…）が入っている。全履歴の検査はしていない（未確認）。
 - 未確認：Node.jsの組み込みSQLiteは実験扱い（警告が出る。設定では `--disable-warning=ExperimentalWarning` を付けて抑える）。動作表示の時間の区切り（10分・2時間）は最初の値で、使いながら決める。10人の名前は画面から読み取ったもので、種類は未確認。
