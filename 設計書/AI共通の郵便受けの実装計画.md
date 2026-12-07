@@ -115,5 +115,8 @@ agmsgへの変更は何もしません。
 - 2026-12-07 PCのClaude Code：許可③-1・③-2・④・⑭を実行した。ANTに設定を足し、依頼→取る→結果の1往復に成功（通の1・2）。残り7人（HACHI・RHINO・ELEPHANT・owl・codex2・SEAL・PORPOISE）は設定のみで、往復は未試験。Codex側は承認カードで止まる可能性があり未確認。チャット画面はログイン時の自動起動に登録済み（127.0.0.1のみ）。
 - 2026-12-07 PCのClaude Code：**owl（Codex系）で1往復に成功。** 依頼（通3）→owlが取る→結果（通4）→done。約1分。承認カードでは止まらなかった。Codex系の残り3人（codex2・SEAL・PORPOISE）は未試験。
 - 2026-12-07 PCのClaude Code：**残り6人（HACHI・RHINO・ELEPHANT・codex2・SEAL・PORPOISE）も1往復に成功。** 通5〜10、約2分で全員done。これで8人（ANT・owl含む）が往復済み。slack-claude・slack-codex は未接続。起こす際に orca の送信が一時エラー（no_active_sender_terminal）になったが、再試行で通った。
+- 2026-12-07 PCのClaude Code：**第2段階の下準備ができた（親方「案Aで進める」「全部OK」）。** 鍵つき窓口 `src/gateway.mjs`（MCP over HTTP。鍵なしは401、鍵ごとに送り主を固定、失敗20回/分で停止、127.0.0.1のみ）。テスト14件通過。鍵は4つ（claude-web・chatgpt・dots・muse）を `~/.mailbox-secrets/gateway.env` に生成（私は値を見ていない）。窓口はログイン時の自動起動に登録済みで、127.0.0.1:8788で稼働中。鍵なし・違う鍵が401になることを確認。
+- 2026-12-07 PCのClaude Code：**公開した（親方が `tailscale funnel --bg 8788` を実行）。** URL：`https://desktop-dvsj7ae.tail5b954d.ts.net/mcp`。公開側から確認：鍵なし401・違う鍵401・/healthz 200・画面のAPI（/api/messages）と `/` は404（チャット画面は外に出ていない）。止め方：`tailscale funnel --https=443 off`。次：各AIにコネクタを追加して ping を通す（未実施）。
+- （以下は公開前の記録）2026-12-07 PCのClaude Code：**公開（Tailscale Funnel）は未実行。** Claude Codeの自動安全確認が止めたため。公開は親方が実行する（README「外のAIにつなぐ」の1行）。Tailscaleは導入済み（1.104.7）。Funnelの許可は親方のTailscale管理画面で要る見込み（未確認）。
 - 2026-12-07 PCのClaude Code：**注意：GitHubのリポジトリは公開（PUBLIC）。** ワーカーの「記録を保存する」定期作業が、④の承認より前に私のファイル（mailbox-local・本計画・日報）を自動でpushしていた。私のファイルの秘密文字列の検査では、本物の秘密は無し（疑似の試験文字列のみ）。ただしファイルにPCのパス（C:\Users\Admin\…）が入っている。全履歴の検査はしていない（未確認）。
 - 未確認：Node.jsの組み込みSQLiteは実験扱い（警告が出る。設定では `--disable-warning=ExperimentalWarning` を付けて抑える）。動作表示の時間の区切り（10分・2時間）は最初の値で、使いながら決める。10人の名前は画面から読み取ったもので、種類は未確認。
