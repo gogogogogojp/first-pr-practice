@@ -46,7 +46,7 @@ if (-not $online) {
   exit 0
 }
 
-# 記録の保存：未追跡の報告書・処理済み・ログも含めて commit & push する。
+# 記録の保存：未追跡の報告書・処理済み・ログも含めて commit する（push はしない。依頼357）。
 # 依頼が無い回や途中で終わった回でも必ず通るよう、exit の前に呼ぶ（依頼039の記録漏れ対策）。
 function Save-Records([string]$message) {
   git add -A
@@ -60,10 +60,9 @@ function Save-Records([string]$message) {
     "commit failed (exit $LASTEXITCODE)" | Out-File -Append $logFile
     return
   }
-  git push
-  if ($LASTEXITCODE -ne 0) {
-    "push failed (exit $LASTEXITCODE). local commit kept; next run pushes it" | Out-File -Append $logFile
-  }
+  # 依頼357（2026-12-07）：公開リポジトリへの自動 push は止めた。確認前の公開反映を防ぐため。
+  # ローカルの commit までは残す。公開（push）は、中身を確認した人・ワーカーが手動で行う。
+  "local commit kept (auto push disabled by request 357)" | Out-File -Append $logFile
 }
 
 # 1. 最新化
