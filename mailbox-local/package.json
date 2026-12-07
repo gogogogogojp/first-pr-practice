@@ -9,7 +9,8 @@
     "mcp": "node src/mcp-server.mjs",
     "viewer": "node src/viewer.mjs",
     "gateway": "node --disable-warning=ExperimentalWarning src/gateway.mjs",
-    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.mjs"
+    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.mjs",
+    "dispatcher": "node --disable-warning=ExperimentalWarning src/dispatcher.mjs"
   },
   "engines": {
     "node": ">=24"
