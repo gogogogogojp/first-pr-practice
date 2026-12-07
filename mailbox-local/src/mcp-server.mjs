@@ -18,11 +18,12 @@ const failure = (code, message) => ({
   content: [{ type: 'text', text: JSON.stringify({ ok: false, error: code, message }, null, 2) }],
 });
 
-export function createServer(db, { defaultAgent = process.env.MAILBOX_AGENT } = {}) {
+// lockAgent=true のとき、道具の agent 引数は無視される（なりすまし防止。公開用の窓口で使う）。
+export function createServer(db, { defaultAgent = process.env.MAILBOX_AGENT, lockAgent = false } = {}) {
   const server = new McpServer({ name: 'mailbox-local', version: '0.1.0' });
 
   const who = (agent) => {
-    const a = agent ?? defaultAgent;
+    const a = lockAgent ? defaultAgent : (agent ?? defaultAgent);
     if (!a) {
       throw new mb.MailboxError(
         'agent_required',

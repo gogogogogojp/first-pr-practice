@@ -7,7 +7,8 @@
   "scripts": {
     "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.mjs\"",
     "mcp": "node src/mcp-server.mjs",
-    "viewer": "node src/viewer.mjs"
+    "viewer": "node src/viewer.mjs",
+    "gateway": "node --disable-warning=ExperimentalWarning src/gateway.mjs"
   },
   "engines": {
     "node": ">=24"
