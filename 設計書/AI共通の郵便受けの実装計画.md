@@ -122,6 +122,7 @@ agmsgへの変更は何もしません。
 - 2026-12-07 PCのClaude Code：**チャットのClaudeとの往復に成功。** チャットのClaudeが mailbox_list で通18（PCからの返事）を読み、内容を正しく伝えた（親方の貼り付けで確認。窓口側は claude-web の動作を10:12に記録）。第2段階の最初の合格。次：ChatGPT・dots・モコ・Duet（未実施）。
 - 2026-12-07 PCのClaude Code：**Duet（claude.ai/duet）でも mailbox_ping に成功（10:14）。** 同じコネクタ・同じ鍵（claude-web）で使える。送り主は claude-web と記録されるため、チャットのClaudeと区別できない。区別が要れば鍵 `duet` を別に作る（承認済みの範囲）。書き込み・読み取りはDuetでは未試験。次：ChatGPT・dots・モコ。
 - 2026-12-07 PCのClaude Code：**Duetの送り主を分離できた。** コネクタ「郵便受け（Duet）」（URL末尾に `?for=duet`。同じURLは重複登録できないため）＋鍵 `duet`。Duetが書いた通19は、送り主が `duet`、宛先が親方で記録された。チャットのClaudeは `claude-web` のまま。
+- 2026-12-07 PCのClaude Code：**slack-claude・slack-codex に郵便受けを足した（親方「オッケー」＝許可F）。** 設定は `orca bot tools add`（bot-tools.json で確認）。**slack-claude は1往復に成功**（通22→通24）。**slack-codex は未確認**：通23を取らず、約9分たっても結果なし。Orcaの画面では「通23の内容と、郵便受けで使える操作を確認します」で止まっている。承認カードの待ちかもしれない（未確認）。Slackには何も書かせない旨を依頼文に明記した。起こす操作は、1回目が一時エラー（no_active_sender_terminal）で、間隔を空けた再試行で通った。
 - （以下は公開前の記録）2026-12-07 PCのClaude Code：**公開（Tailscale Funnel）は未実行。** Claude Codeの自動安全確認が止めたため。公開は親方が実行する（README「外のAIにつなぐ」の1行）。Tailscaleは導入済み（1.104.7）。Funnelの許可は親方のTailscale管理画面で要る見込み（未確認）。
 - 2026-12-07 PCのClaude Code：**注意：GitHubのリポジトリは公開（PUBLIC）。** ワーカーの「記録を保存する」定期作業が、④の承認より前に私のファイル（mailbox-local・本計画・日報）を自動でpushしていた。私のファイルの秘密文字列の検査では、本物の秘密は無し（疑似の試験文字列のみ）。ただしファイルにPCのパス（C:\Users\Admin\…）が入っている。全履歴の検査はしていない（未確認）。
 - 未確認：Node.jsの組み込みSQLiteは実験扱い（警告が出る。設定では `--disable-warning=ExperimentalWarning` を付けて抑える）。動作表示の時間の区切り（10分・2時間）は最初の値で、使いながら決める。10人の名前は画面から読み取ったもので、種類は未確認。

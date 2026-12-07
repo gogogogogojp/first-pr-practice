@@ -12,6 +12,7 @@
 - 郵便受け：残り6人（HACHI・RHINO・ELEPHANT・codex2・SEAL・PORPOISE）も1往復に成功（通5〜10、約2分）。8人が往復済み。
 - 郵便受け第2段階：鍵つき窓口（gateway.mjs）を作り、テスト14件通過。鍵4つを生成（値は見ていない）。窓口を自動起動に登録（127.0.0.1:8788）。公開（Funnel）は安全確認で止まり未実行。親方が実行する手順をREADMEに記載。
 
+- 郵便受け：slack-claude・slack-codex に設定を追加。slack-claude は往復成功（通22→24）。slack-codex は通23を取らず止まり気味（承認待ちの可能性・未確認）。
 - 郵便受け：Duet用の鍵 duet とコネクタ「郵便受け（Duet）」を追加。Duetの書き込み（通19）が送り主 duet で記録され、チャットのClaude（claude-web）と分離できた。
 - 郵便受け：Duetでも mailbox_ping に成功（10:14）。同じ鍵（claude-web）のため、送り主はチャットのClaudeと同じ名前になる。
 - 郵便受け：チャットのClaudeが返事（通18）を読み、往復成功。第2段階の最初の合格。

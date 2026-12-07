@@ -95,12 +95,14 @@ export function createGateway(db, { tokens, now = () => Date.now() }) {
     try {
       const path = (req.url ?? '').split('?')[0];
       if (path === '/healthz') return send(res, 200, { ok: true }); // 中身なし。鍵不要。
-      if (path !== '/mcp') return send(res, 404, { ok: false, error: 'not_found' });
+      // `/mcp`（ヘッダーの鍵）か、`/mcp/鍵`（URLの中に鍵。ChatGPTのように鍵を送る欄が無いAI用）。
+      const pm = /^\/mcp(?:\/([A-Za-z0-9_-]{16,128}))?\/?$/.exec(path);
+      if (!pm) return send(res, 404, { ok: false, error: 'not_found' });
 
       if (tooManyFails()) return send(res, 429, { ok: false, error: 'too_many_failures' }, { 'retry-after': '60' });
-      // 鍵は `Authorization: Bearer 鍵` か、`X-Auth-Token: 鍵`（claude.aiの画面でOAuth以外を選ぶ場合の予備）で受ける。
+      // 鍵は `Authorization: Bearer 鍵`、`X-Auth-Token: 鍵`、または URLの `/mcp/鍵` で受ける。
       const m = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '');
-      const raw = m ? m[1] : /^\S+$/.test(req.headers['x-auth-token'] ?? '') ? req.headers['x-auth-token'] : null;
+      const raw = m ? m[1] : /^\S+$/.test(req.headers['x-auth-token'] ?? '') ? req.headers['x-auth-token'] : (pm[1] ?? null);
       const agent = raw ? agentForToken(entries, raw) : null;
       if (!agent) {
         fails.push(now());

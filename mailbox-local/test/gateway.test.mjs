@@ -97,6 +97,23 @@ test('予備のヘッダー X-Auth-Token でも、正しい鍵なら通り、違
   }
 });
 
+test('URLの中の鍵（/mcp/鍵）でも通る。違う鍵・短い鍵は401か404', async () => {
+  const s = await setup();
+  try {
+    assert.equal((await post(`${s.url}/${s.other}`, {}, INIT)).status, 200);
+    assert.equal((await post(`${s.url}/${s.other}x`, {}, INIT)).status, 401);
+    assert.equal((await post(`${s.url}/short`, {}, INIT)).status, 404);
+    // URLの鍵でも、送り主は鍵の名前（chatgpt）に固定される
+    const c = new Client({ name: 't', version: '0' });
+    await c.connect(new StreamableHTTPClientTransport(new URL(`${s.url}/${s.other}`)));
+    const r = await c.callTool({ name: 'mailbox_post', arguments: { agent: 'ANT', to: 'anyone', kind: 'chat', body: 'URL鍵の試験' } });
+    assert.equal(JSON.parse(r.content[0].text).message.sender, 'chatgpt');
+    await c.close();
+  } finally {
+    s.close();
+  }
+});
+
 test('127.0.0.1以外では起動しない', () => {
   const db = mb.openDb(':memory:');
   assert.throws(() => startGateway({ db, tokens: `a=${key()}`, host: '0.0.0.0' }), /127\.0\.0\.1/);
