@@ -4,179 +4,339 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI共通の郵便受け</title>
-<style>
+<style id="base">
   :root { color-scheme: dark; --bg:#14161a; --panel:#1c1f26; --line:#2b303a; --text:#e6e8ec; --sub:#8b93a1;
-          --ok:#3fb27f; --idle:#7b8494; --stuck:#e5534b; --unk:#d9a441; --me:#2a4a7a; }
+          --ok:#3fb27f; --idle:#7b8494; --stuck:#e5534b; --unk:#d9a441; --me:#2a4a7a; --acc:#2f6fd1; --fs:14px; }
+  :root.light { color-scheme: light; --bg:#f4f5f7; --panel:#ffffff; --line:#d9dce3; --text:#1d2129; --sub:#6b7280; --me:#dbe8ff; }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.6 "Yu Gothic UI","Meiryo",system-ui,sans-serif; height:100vh; display:flex; flex-direction:column; }
-  header { padding:10px 16px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; }
-  header h1 { font-size:16px; margin:0; }
-  header .note { color:var(--sub); font-size:12px; }
-  #tabs { display:flex; gap:4px; padding:8px 12px 0; border-bottom:1px solid var(--line); overflow-x:auto; }
-  .tab { background:transparent; color:var(--sub); border:1px solid transparent; border-bottom:none; padding:6px 12px; border-radius:8px 8px 0 0; cursor:pointer; white-space:nowrap; font:inherit; }
-  .tab.active { background:var(--panel); color:var(--text); border-color:var(--line); }
-  .tab .n { color:var(--sub); font-size:11px; margin-left:4px; }
-  main { flex:1; display:flex; min-height:0; }
-  #chat { flex:1; display:flex; flex-direction:column; min-width:0; }
-  #log { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
-  .msg { max-width:760px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
-  .msg.me { align-self:flex-end; background:var(--me); border-color:#3b64a1; }
-  .meta { color:var(--sub); font-size:12px; display:flex; flex-wrap:wrap; gap:8px; margin-bottom:2px; }
-  .meta .from { color:var(--text); font-weight:600; }
+  body { margin:0; background:var(--bg); color:var(--text); font:var(--fs)/1.6 "Yu Gothic UI","Meiryo",system-ui,sans-serif; height:100vh; display:flex; flex-direction:column; }
+  button, select, input, textarea { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:4px 8px; }
+  button { cursor:pointer; } button.pri { background:var(--acc); border-color:var(--acc); color:#fff; } button:disabled { opacity:.5; cursor:default; }
+  header { padding:8px 14px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px; background:var(--panel); }
+  header h1 { font-size:15px; margin:0; } header .sp { flex:1; } .note { color:var(--sub); font-size:12px; }
+  #app { flex:1; display:grid; min-height:0; grid-template-columns:var(--lw,260px) minmax(0,1fr) var(--rw,300px); }
+  @media (max-width: 900px) { #app { grid-template-columns:200px minmax(0,1fr); } #right { display:none; } }
+  #left, #right { background:var(--panel); overflow-y:auto; padding:10px; } #left { border-right:1px solid var(--line); } #right { border-left:1px solid var(--line); }
+  #left input, #left select { width:100%; margin-bottom:6px; }
+  .grp { font-size:11px; color:var(--sub); margin:10px 2px 4px; font-weight:600; }
+  .peer { display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:8px; cursor:pointer; }
+  .peer:hover { background:var(--bg); } .peer.sel { background:var(--me); }
+  .peer .nm { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; background:var(--unk); }
+  .dot.active{background:var(--ok)} .dot.idle{background:var(--idle)} .dot.stuck{background:var(--stuck)} .dot.unknown{background:#fff;opacity:.7}
+  .cnt { background:var(--stuck); color:#fff; border-radius:999px; font-size:11px; padding:0 6px; }
+  #center { display:flex; flex-direction:column; min-width:0; min-height:0; }
+  #head { padding:8px 14px; border-bottom:1px solid var(--line); display:flex; gap:10px; align-items:baseline; }
+  #head b { font-size:15px; }
+  #log { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:780px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 12px; }
+  .msg.me { align-self:flex-end; background:var(--me); } .msg.rec { opacity:.65; font-size:12px; }
+  .meta { color:var(--sub); font-size:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .meta .route { color:var(--text); font-weight:600; }
   .badge { border:1px solid var(--line); border-radius:999px; padding:0 8px; font-size:11px; }
-  .badge.request { color:#9cc4ff; } .badge.result { color:#8de0b4; } .badge.record { color:#c9b6ff; } .badge.file { color:#ffcf8a; }
-  .body { white-space:pre-wrap; word-break:break-word; }
-  .empty { color:var(--sub); text-align:center; margin-top:40px; }
-  form { border-top:1px solid var(--line); padding:10px 16px; display:grid; grid-template-columns:auto auto 1fr auto; gap:8px; align-items:end; background:var(--panel); }
-  form select, form textarea, form button { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:6px 8px; }
-  form textarea { resize:vertical; min-height:42px; max-height:160px; }
-  form button { background:#2f6fd1; border-color:#2f6fd1; cursor:pointer; padding:8px 16px; }
-  form button:disabled { opacity:.5; cursor:default; }
-  #err { color:var(--stuck); font-size:12px; padding:0 16px 6px; background:var(--panel); min-height:0; }
-  aside { width:300px; border-left:1px solid var(--line); background:var(--panel); overflow-y:auto; padding:12px; flex-shrink:0; }
-  aside h2 { font-size:13px; margin:0 0 8px; color:var(--sub); font-weight:600; }
-  .agent { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:8px; background:var(--bg); }
-  .agent .top { display:flex; align-items:center; gap:8px; }
-  .dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
-  .active .dot { background:var(--ok); } .idle .dot { background:var(--idle); } .stuck .dot { background:var(--stuck); } .unknown .dot { background:var(--unk); }
-  .agent .name { font-weight:600; flex:1; }
-  .agent .label { font-size:12px; }
-  .active .label { color:var(--ok); } .stuck .label { color:var(--stuck); } .unknown .label { color:var(--unk); } .idle .label { color:var(--idle); }
-  .agent .sub { color:var(--sub); font-size:12px; margin-top:2px; word-break:break-word; }
-  @media (max-width: 800px) { aside { display:none; } form { grid-template-columns:1fr 1fr; } form textarea { grid-column:1 / -1; } }
+  .body { white-space:pre-wrap; word-break:break-word; margin:2px 0; }
+  .acts { display:flex; gap:6px; flex-wrap:wrap; } .acts button { font-size:11px; padding:0 8px; border-radius:6px; }
+  #compose { border-top:1px solid var(--line); padding:10px 14px; background:var(--panel); display:grid; gap:6px; }
+  #compose .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  #compose textarea { width:100%; min-height:56px; max-height:180px; resize:vertical; }
+  #err { color:var(--stuck); font-size:12px; min-height:16px; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:6px 10px; margin-bottom:8px; background:var(--bg); font-size:12px; }
+  #right h2 { font-size:13px; margin:8px 0; color:var(--sub); }
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:12px; max-width:560px; width:92vw; }
+  dialog::backdrop { background:#0008; } dialog label { display:block; margin:8px 0 2px; font-size:12px; color:var(--sub); }
+  dialog textarea, dialog input[type=text], dialog select { width:100%; } dialog textarea { min-height:70px; }
 </style>
+<style id="custom"></style>
 </head>
 <body>
 <header>
-  <h1>📮 AI共通の郵便受け</h1>
-  <span class="note">この画面はPCの中だけです（127.0.0.1）。パスワード・APIキーは書かないでください。</span>
+  <h1>AI共通の郵便受け</h1><span class="note" id="hnote"></span><span class="sp"></span>
+  <button id="bOrca">Orca連携</button><button id="bMemo">メモ</button><button id="bSet">設定</button>
 </header>
-<div id="tabs"></div>
-<main>
-  <section id="chat">
+<div id="app">
+  <div id="left">
+    <input id="q" type="search" placeholder="検索（相手・本文）">
+    <select id="proj"></select>
+    <div class="row"><button id="bNewProj" style="width:100%">＋ プロジェクトを作る</button></div>
+    <div id="peers"></div>
+  </div>
+  <div id="center">
+    <div id="head"><b id="hTitle">相手を選んでください</b><span class="note" id="hSub"></span></div>
     <div id="log"></div>
-    <div id="err"></div>
-    <form id="form">
-      <select id="to" title="宛先"></select>
-      <select id="kind" title="種類"><option value="chat">会話</option><option value="request">依頼</option></select>
-      <textarea id="body" placeholder="ここに書く（Ctrl+Enter で送る）" required></textarea>
-      <button id="send" type="submit">送る</button>
+    <form id="compose">
+      <div class="row">
+        <b>親方</b>→
+        <select id="to" required></select>
+        <select id="kind"><option value="chat">相談・連絡</option><option value="request">依頼</option></select>
+        <select id="tpl"><option value="">定型文</option></select>
+        <span class="note" id="replyNote"></span>
+        <label class="note"><input type="checkbox" id="wake" checked> 送ったら自動で起こす</label>
+      </div>
+      <textarea id="body" placeholder="本文（Ctrl+Enterで送る）。パスワード・鍵は書かない"></textarea>
+      <div class="row"><button class="pri" id="send" type="submit">送る</button><span id="err"></span></div>
     </form>
-  </section>
-  <aside>
-    <h2>AIの動作表示</h2>
-    <div id="agents"></div>
-  </aside>
-</main>
+  </div>
+  <div id="right"><h2>依頼（未完了）</h2><div id="reqs"></div></div>
+</div>
+
+<dialog id="dMoney"><b>お金に関わる語が含まれています</b><p id="mWords"></p><p class="note">内容を確認して、問題なければ送ります。</p>
+  <div class="row"><button id="mNo">やめる</button> <button class="pri" id="mYes">確認して送る</button></div></dialog>
+<dialog id="dSet"><b>設定（画面を自分で変えられます）</b>
+  <label><input type="checkbox" id="sSound"> 新着の音を出す</label>
+  <label>配色</label><select id="sTheme"><option value="dark">暗い</option><option value="light">明るい</option></select>
+  <label>文字の大きさ（px）</label><input type="text" id="sFont" placeholder="14">
+  <label>左の幅・右の幅（px）</label><div class="row"><input type="text" id="sLw" placeholder="260"><input type="text" id="sRw" placeholder="300"></div>
+  <label>表示名（1行に「名前=表示名」）</label><textarea id="sLabels" placeholder="muse=モコ"></textarea>
+  <label>上に固定する相手（カンマ区切り）</label><input type="text" id="sPinned" placeholder="ANT,muse">
+  <label>お金の確認を出す語（カンマ区切り）</label><input type="text" id="sMoney">
+  <label>定型文（1行に1つ）</label><textarea id="sTpl"></textarea>
+  <label>追加CSS（見た目を自由に調整）</label><textarea id="sCss" placeholder=".msg { border-radius: 4px; }"></textarea>
+  <div class="row" style="margin-top:10px"><button id="sCancel">閉じる</button> <button class="pri" id="sSave">保存</button></div></dialog>
+<dialog id="dOrca"><b>Orcaとのつながり（読み取りだけ）</b>
+  <p class="note">Orcaのプロジェクトを、郵便受けのプロジェクトとして取り込めます。取り込んでも、Orca側は変わりません。</p>
+  <div id="oList"></div>
+  <label>Orcaのセッション全文検索（時間がかかる／使えないことがあります）</label>
+  <div class="row"><input type="text" id="oQ" style="flex:1"><button id="oGo">検索</button></div><div id="oHits" style="margin-top:6px"></div>
+  <div class="row" style="margin-top:8px"><button id="oClose">閉じる</button></div></dialog>
+<dialog id="dMemo"><b>メモ・下書き（相手には送られません）</b>
+  <label>題</label><input type="text" id="mmTitle"><label>内容</label><textarea id="mmBody"></textarea>
+  <div class="row" style="margin-top:6px"><button class="pri" id="mmAdd">メモを保存</button></div><div id="mmList" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:8px"><button id="mmClose">閉じる</button></div></dialog>
+
 <script>
-  const KIND = { chat:'会話', request:'依頼', result:'結果', file:'資料', record:'記録' };
-  const STATE = { unread:'未読', seen:'確認済み', done:'対応済み', withdrawn:'取り下げ' };
-  const UNCLASSIFIED = '（未分類）';
-  let current = UNCLASSIFIED, projects = [], extraTabs = new Set(), lastKey = '', agentNames = [];
+'use strict';
+const $ = (id) => document.getElementById(id);
+const OUTSIDE = ['claude-web', 'duet', 'chatgpt', 'dots', 'muse'];
+const S = { settings: {}, agents: [], bots: [], projects: [], msgs: [], unread: { total: 0, by_sender: {}, by_project: {} },
+            project: '', peer: null, replyTo: null, lastTotal: null, audio: null };
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); for (const k of kids) e.append(k); return e; };
+const label = (n) => (S.settings.labels && S.settings.labels[n]) || n;
+const api = async (path, body) => {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({ ok: false, error: 'bad_response' }));
+  j._status = r.status; return j;
+};
+const isDots = (m) => m.sender === 'chatgpt' && String(m.body).startsWith('【dots】');
+const who = (m) => (isDots(m) ? 'dots' : m.sender);
+const involves = (m, p) => who(m) === p || m.recipient === p;
 
-  const $ = (id) => document.getElementById(id);
-  function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function ago(ms) {
-    if (ms == null) return '記録なし';
-    const m = Math.floor(ms / 60000);
-    if (m < 1) return 'たった今';
-    if (m < 60) return m + '分前';
-    const hh = Math.floor(m / 60);
-    return hh < 48 ? hh + '時間前' : Math.floor(hh / 24) + '日前';
-  }
-  const fmt = (iso) => new Date(iso).toLocaleString('ja-JP', { hour12:false, month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' });
-  async function api(path, opt) {
-    const r = await fetch(path, opt);
-    const j = await r.json();
-    if (!r.ok || j.ok === false) throw new Error(j.message || j.error || r.status);
-    return j;
-  }
+function applySettings() {
+  const s = S.settings, root = document.documentElement;
+  root.classList.toggle('light', s.theme === 'light');
+  root.style.setProperty('--fs', (Number(s.font_size) || 14) + 'px');
+  root.style.setProperty('--lw', (Number(s.left_width) || 260) + 'px');
+  root.style.setProperty('--rw', (Number(s.right_width) || 300) + 'px');
+  $('custom').textContent = typeof s.custom_css === 'string' ? s.custom_css : '';
+  const tpl = $('tpl'); tpl.length = 1;
+  for (const t of Array.isArray(s.templates) ? s.templates : []) tpl.append(new Option(t.slice(0, 30), t));
+}
 
-  function renderTabs() {
-    const names = new Map(projects.map((p) => [p.project, p.n]));
-    extraTabs.forEach((n) => { if (!names.has(n)) names.set(n, 0); });
-    if (!names.has(UNCLASSIFIED)) names.set(UNCLASSIFIED, 0);
-    const box = $('tabs'); box.replaceChildren();
-    for (const [name, n] of names) {
-      const b = h('button', 'tab' + (name === current ? ' active' : ''), name);
-      b.append(h('span', 'n', String(n)));
-      b.onclick = () => { current = name; lastKey = ''; refresh(); };
-      box.append(b);
-    }
-    const add = h('button', 'tab', '＋');
-    add.title = 'プロジェクトを足す';
-    add.onclick = () => { const n = (prompt('新しいプロジェクト名') || '').trim(); if (n) { extraTabs.add(n); current = n; lastKey = ''; refresh(); } };
-    box.append(add);
-  }
+function peerList() {
+  const names = new Set(S.agents.map((a) => a.name));
+  const out = { workers: [], outside: OUTSIDE.slice(), orca: [] };
+  for (const n of names) if (!OUTSIDE.includes(n)) out.workers.push(n);
+  for (const b of S.bots) if (!names.has(b.name) && !OUTSIDE.includes(b.name)) out.orca.push(b.name);
+  const pinned = Array.isArray(S.settings.pinned) ? S.settings.pinned : [];
+  const rank = (n) => { const i = pinned.indexOf(n); return i < 0 ? 999 : i; };
+  for (const k of Object.keys(out)) out[k].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  return out;
+}
+const statusOf = (n) => (S.agents.find((a) => a.name === n) || {}).status || 'unknown';
 
-  function renderMessages(list) {
-    const key = current + ':' + list.map((m) => m.id + m.state + (m.assignee || '')).join(',');
-    if (key === lastKey) return;
-    lastKey = key;
-    const log = $('log');
-    const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-    log.replaceChildren();
-    if (!list.length) log.append(h('div', 'empty', 'このプロジェクトには、まだ通がありません。'));
-    for (const m of list) {
-      const box = h('div', 'msg' + (m.sender === '親方' ? ' me' : ''));
-      const meta = h('div', 'meta');
-      meta.append(h('span', 'from', m.sender), h('span', '', '→ ' + m.recipient), h('span', 'badge ' + m.kind, KIND[m.kind] || m.kind),
-        h('span', 'badge', STATE[m.state] || m.state));
-      if (m.assignee) meta.append(h('span', '', '担当：' + m.assignee));
-      if (m.reply_to) meta.append(h('span', '', '返事：#' + m.reply_to));
-      meta.append(h('span', '', '#' + m.id + '  ' + fmt(m.created_at)));
-      box.append(meta, h('div', 'body', m.body));
-      log.append(box);
-    }
-    if (nearBottom || !log.dataset.init) { log.scrollTop = log.scrollHeight; log.dataset.init = '1'; }
-  }
-
-  function renderAgents(list) {
-    const box = $('agents'); box.replaceChildren();
-    for (const a of list) {
-      const el = h('div', 'agent ' + a.status);
-      const top = h('div', 'top');
-      top.append(h('span', 'dot'), h('span', 'name', a.name), h('span', 'label', a.label));
-      el.append(top);
-      let sub = '最後の動き：' + ago(a.ago_ms);
-      if (a.pending) sub += '／未処理の依頼 ' + a.pending + '件';
-      el.append(h('div', 'sub', sub));
-      if (a.activity) el.append(h('div', 'sub', '📝 ' + a.activity));
-      box.append(el);
-    }
-    const names = list.map((a) => a.name);
-    if (names.join() !== agentNames.join()) {
-      agentNames = names;
-      const to = $('to'); const keep = to.value; to.replaceChildren();
-      to.append(new Option('だれでも（anyone）', 'anyone'));
-      names.forEach((n) => to.append(new Option(n, n)));
-      if (keep) to.value = keep;
+function renderPeers() {
+  const box = $('peers'); box.replaceChildren();
+  const q = $('q').value.trim().toLowerCase();
+  const pl = peerList();
+  const groups = [['ワーカー', pl.workers], ['外のAI', pl.outside], ['Orcaのボット', pl.orca]];
+  for (const [title, names] of groups) {
+    const shown = names.filter((n) => !q || n.toLowerCase().includes(q) || label(n).toLowerCase().includes(q)
+      || S.msgs.some((m) => involves(m, n) && String(m.body).toLowerCase().includes(q)));
+    if (!shown.length) continue;
+    box.append(el('div', { className: 'grp', textContent: title }));
+    for (const n of shown) {
+      const row = el('div', { className: 'peer' + (S.peer === n ? ' sel' : '') },
+        el('span', { className: 'dot ' + statusOf(n), title: (S.agents.find((a) => a.name === n) || {}).label || '確認できない' }),
+        el('span', { className: 'nm', textContent: label(n) }));
+      const u = S.unread.by_sender[n]; if (u) row.append(el('span', { className: 'cnt', textContent: u }));
+      row.onclick = () => selectPeer(n); box.append(row);
     }
   }
+  const to = $('to'), cur = to.value; to.replaceChildren(new Option('宛先を選ぶ…', ''));
+  for (const [, names] of groups) for (const n of names) to.append(new Option(label(n) + (label(n) !== n ? `（${n}）` : ''), n));
+  to.value = cur || (S.peer ?? '');
+}
 
-  async function refresh() {
-    try {
-      const [p, m, a] = await Promise.all([
-        api('/api/projects'), api('/api/messages?project=' + encodeURIComponent(current)), api('/api/agents'),
-      ]);
-      projects = p.projects; renderTabs(); renderMessages(m.messages); renderAgents(a.agents);
-      $('err').textContent = '';
-    } catch (e) { $('err').textContent = '読み込みに失敗：' + e.message; }
+function renderProjects() {
+  const sel = $('proj'), cur = S.project; sel.replaceChildren(new Option('（すべてのプロジェクト）', ''));
+  for (const p of S.projects) {
+    const u = S.unread.by_project[p.project];
+    sel.append(new Option(`${p.project}（${p.n}${u ? `・未読${u}` : ''}）`, p.project));
   }
+  sel.value = cur;
+}
 
-  $('form').addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const btn = $('send'); btn.disabled = true;
-    try {
-      await api('/api/messages', { method:'POST', headers:{ 'content-type':'application/json' },
-        body: JSON.stringify({ to: $('to').value, kind: $('kind').value, body: $('body').value, project: current === UNCLASSIFIED ? '' : current }) });
-      $('body').value = ''; $('err').textContent = ''; lastKey = ''; await refresh();
-    } catch (e) { $('err').textContent = '送れませんでした：' + e.message; }
-    btn.disabled = false;
-  });
-  $('body').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('form').requestSubmit(); });
+function msgView(m) {
+  const me = m.sender === '親方';
+  const box = el('div', { className: 'msg' + (me ? ' me' : '') + (m.kind === 'record' ? ' rec' : '') });
+  const meta = el('div', { className: 'meta' },
+    el('span', { className: 'route', textContent: `${label(who(m))} → ${label(m.recipient)}` }),
+    el('span', { className: 'badge', textContent: `通${m.id}` }),
+    el('span', { className: 'badge', textContent: { chat: '連絡', request: '依頼', result: '結果', file: '資料', record: '記録' }[m.kind] || m.kind }),
+    el('span', { className: 'badge', textContent: { unread: '未読', seen: '確認中', done: '完了', withdrawn: '取り下げ' }[m.state] || m.state }),
+    el('span', { textContent: new Date(m.created_at).toLocaleString('ja-JP') }));
+  if (m.assignee) meta.append(el('span', { textContent: `担当：${label(m.assignee)}` }));
+  if (m.reply_to) meta.append(el('span', { textContent: `↩ 通${m.reply_to}` }));
+  if (!S.project) meta.append(el('span', { textContent: `[${m.project}]` }));
+  box.append(meta, el('div', { className: 'body', textContent: m.body }));
+  const acts = el('div', { className: 'acts' });
+  const btn = (t, f) => { const b = el('button', { textContent: t }); b.onclick = f; acts.append(b); };
+  btn('返信', () => { S.replyTo = m.id; $('to').value = me ? m.recipient : who(m); $('replyNote').textContent = `↩ 通${m.id}への返信`; $('body').focus(); });
+  if (m.recipient === '親方' && m.state === 'unread') btn('既読', () => act(m.id, 'state', { state: 'seen' }));
+  if (m.recipient === '親方' && ['unread', 'seen'].includes(m.state) && m.kind !== 'request') btn('対応済み', () => act(m.id, 'state', { state: 'done' }));
+  if (me && ['unread', 'seen'].includes(m.state)) btn('取り下げ', () => { if (confirm('取り下げます。元には戻せません。')) act(m.id, 'state', { state: 'withdrawn' }); });
+  btn('起こす', () => act('wake', 'wake', { id: m.id }, true));
+  btn('移動', () => { const p = prompt('移すプロジェクト名', m.project); if (p) act(m.id, 'move', { project: p }); });
+  btn('非表示', () => act(m.id, 'hide', { hide: true }));
+  box.append(acts); return box;
+}
 
-  refresh(); setInterval(refresh, 3000);
+async function act(id, what, body, isWake) {
+  const j = await api(isWake ? '/api/wake' : `/api/messages/${id}/${what}`, body);
+  $('err').textContent = j.ok ? (isWake ? (j.woke ? '起こしました' : `起こせません：${j.reason || j.error || ''}`) : '') : (j.message || j.error);
+  await refresh();
+}
+
+function renderLog() {
+  const log = $('log'), atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  const q = $('q').value.trim().toLowerCase();
+  let ms = S.msgs;
+  if (S.peer) ms = ms.filter((m) => involves(m, S.peer));
+  if (q) ms = ms.filter((m) => String(m.body).toLowerCase().includes(q));
+  log.replaceChildren(...(ms.length ? ms.map(msgView) : [el('div', { className: 'note', textContent: '（この条件の通はありません）' })]));
+  if (atBottom) log.scrollTop = log.scrollHeight;
+  $('hTitle').textContent = S.peer ? label(S.peer) : '全員';
+  $('hSub').textContent = `${S.project || 'すべてのプロジェクト'}｜${ms.length}件`;
+}
+
+function renderReqs() {
+  const box = $('reqs'); box.replaceChildren();
+  const open = S.msgs.filter((m) => m.kind === 'request' && ['unread', 'seen'].includes(m.state)).slice(-30).reverse();
+  if (!open.length) box.append(el('div', { className: 'note', textContent: '未完了の依頼はありません。' }));
+  for (const m of open) box.append(el('div', { className: 'card' },
+    el('div', { className: 'meta' }, el('b', { textContent: `通${m.id}` }), el('span', { textContent: `${label(m.sender)}→${label(m.recipient)}` }),
+      el('span', { className: 'badge', textContent: m.state === 'unread' ? '未読' : `対応中：${label(m.assignee || '-')}` })),
+    el('div', { textContent: m.body.slice(0, 80) })));
+}
+
+function beep() {
+  try {
+    S.audio = S.audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = S.audio.createOscillator(), g = S.audio.createGain();
+    o.connect(g); g.connect(S.audio.destination); o.frequency.value = 880; g.gain.value = 0.08;
+    o.start(); o.stop(S.audio.currentTime + 0.15);
+  } catch { /* 音が出せない環境では何もしない */ }
+}
+function tabDot(n) {
+  document.title = (n ? `● (${n}) ` : '') + 'AI共通の郵便受け';
+  const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
+  x.fillStyle = '#2f6fd1'; x.fillRect(2, 6, 28, 20); if (n) { x.fillStyle = '#e5534b'; x.beginPath(); x.arc(24, 8, 8, 0, 7); x.fill(); }
+  let l = document.querySelector('link[rel=icon]'); if (!l) { l = el('link', { rel: 'icon' }); document.head.append(l); } l.href = c.toDataURL();
+}
+
+async function refresh() {
+  const qs = new URLSearchParams({ limit: '200' }); if (S.project) qs.set('project', S.project);
+  const [a, p, m, u] = await Promise.all([api('/api/agents'), api('/api/projects'), api('/api/messages?' + qs), api('/api/unread')]);
+  if (a.ok) S.agents = a.agents; if (p.ok) S.projects = p.projects; if (m.ok) S.msgs = m.messages;
+  if (u.ok) {
+    if (S.lastTotal !== null && u.total > S.lastTotal && S.settings.sound) beep();
+    S.lastTotal = u.total; S.unread = u; tabDot(u.total);
+  }
+  renderProjects(); renderPeers(); renderLog(); renderReqs();
+}
+
+async function selectPeer(n) {
+  S.peer = n; $('to').value = n; renderPeers(); renderLog();
+  for (const m of S.msgs) if (m.recipient === '親方' && who(m) === n && m.state === 'unread' && m.kind !== 'record') api(`/api/messages/${m.id}/state`, { state: 'seen' });
+  setTimeout(refresh, 400);
+}
+
+async function send(confirmed) {
+  const to = $('to').value, body = $('body').value.trim();
+  if (!to) { $('err').textContent = '宛先を選んでください（誰から→誰宛が必須です）'; return; }
+  if (!body) { $('err').textContent = '本文を入れてください'; return; }
+  const j = await api('/api/messages', { to, kind: $('kind').value, body, project: S.project || undefined, reply_to: S.replyTo || undefined,
+                                           wake: $('wake').checked, money_confirmed: confirmed === true });
+  if (j._status === 409 && j.error === 'money_confirm_required') { $('mWords').textContent = '見つかった語：' + j.words.join('、'); $('dMoney').showModal(); return; }
+  if (!j.ok) { $('err').textContent = j.message || j.error; return; }
+  $('body').value = ''; $('err').textContent = ''; S.replyTo = null; $('replyNote').textContent = ''; await refresh();
+}
+
+function openSettings() {
+  const s = S.settings;
+  $('sSound').checked = !!s.sound; $('sTheme').value = s.theme || 'dark'; $('sFont').value = s.font_size || '';
+  $('sLw').value = s.left_width || ''; $('sRw').value = s.right_width || '';
+  $('sLabels').value = Object.entries(s.labels || {}).map(([k, v]) => `${k}=${v}`).join('\n');
+  $('sPinned').value = (s.pinned || []).join(','); $('sMoney').value = (s.money_words || S.defMoney || []).join(',');
+  $('sTpl').value = (s.templates || []).join('\n'); $('sCss').value = s.custom_css || ''; $('dSet').showModal();
+}
+async function saveSettings() {
+  const labels = {}; for (const line of $('sLabels').value.split('\n')) { const i = line.indexOf('='); if (i > 0) labels[line.slice(0, i).trim()] = line.slice(i + 1).trim(); }
+  const list = (v) => v.split(',').map((x) => x.trim()).filter(Boolean);
+  const pairs = { sound: $('sSound').checked, theme: $('sTheme').value, font_size: Number($('sFont').value) || null,
+    left_width: Number($('sLw').value) || null, right_width: Number($('sRw').value) || null, labels, pinned: list($('sPinned').value),
+    money_words: list($('sMoney').value), templates: $('sTpl').value.split('\n').map((x) => x.trim()).filter(Boolean), custom_css: $('sCss').value };
+  for (const [key, value] of Object.entries(pairs)) { const j = await api('/api/settings', { key, value }); if (!j.ok) { alert(j.message || j.error); return; } }
+  if (pairs.sound) beep();
+  await loadSettings(); $('dSet').close(); await refresh();
+}
+async function loadSettings() { const j = await api('/api/settings'); if (j.ok) { S.settings = j.settings; S.defMoney = j.defaults.money_words; applySettings(); } }
+
+async function renderMemos() {
+  const j = await api('/api/memos' + (S.project ? '?project=' + encodeURIComponent(S.project) : '')); const box = $('mmList'); box.replaceChildren();
+  for (const m of j.memos || []) {
+    const d = el('div', { className: 'card' }, el('b', { textContent: m.title }), el('div', { className: 'body', textContent: m.body }));
+    const b = el('button', { textContent: '削除' }); b.onclick = async () => { if (confirm('このメモを削除します。')) { await api(`/api/memos/${m.id}/delete`, {}); renderMemos(); } };
+    const u = el('button', { textContent: '本文欄に入れる' }); u.onclick = () => { $('body').value = m.body; $('dMemo').close(); };
+    d.append(el('div', { className: 'acts' }, u, b)); box.append(d);
+  }
+}
+
+$('compose').onsubmit = (e) => { e.preventDefault(); send(false); };
+$('body').onkeydown = (e) => { if (e.ctrlKey && e.key === 'Enter') send(false); };
+$('mYes').onclick = () => { $('dMoney').close(); send(true); }; $('mNo').onclick = () => $('dMoney').close();
+$('proj').onchange = () => { S.project = $('proj').value; refresh(); };
+$('q').oninput = () => { renderPeers(); renderLog(); };
+$('bNewProj').onclick = async () => { const n = prompt('新しいプロジェクト名'); if (!n) return; const j = await api('/api/projects', { name: n }); if (!j.ok) return alert(j.message || j.error); S.project = j.name; await refresh(); };
+$('bSet').onclick = openSettings; $('sCancel').onclick = () => $('dSet').close(); $('sSave').onclick = saveSettings;
+$('bMemo').onclick = () => { renderMemos(); $('dMemo').showModal(); }; $('mmClose').onclick = () => $('dMemo').close();
+$('mmAdd').onclick = async () => { const j = await api('/api/memos', { project: S.project || undefined, title: $('mmTitle').value, body: $('mmBody').value }); if (!j.ok) return alert(j.message || j.error); $('mmTitle').value = $('mmBody').value = ''; renderMemos(); };
+$('oClose').onclick = () => $('dOrca').close();
+$('bOrca').onclick = async () => {
+  $('dOrca').showModal(); const box = $('oList'); box.replaceChildren(el('div', { className: 'note', textContent: '読み込み中…' }));
+  const j = await api('/api/orca/projects'); box.replaceChildren();
+  if (!j.ok) { box.append(el('div', { className: 'note', textContent: '読み取れませんでした：' + (j.error || '') })); return; }
+  for (const p of j.projects) {
+    const imp = el('button', { textContent: '取り込む' });
+    imp.onclick = async () => { const r = await api('/api/projects', { name: p.name }); imp.textContent = r.ok ? '取り込み済み' : '失敗'; refresh(); };
+    box.append(el('div', { className: 'card' }, el('b', { textContent: p.name }), el('span', { className: 'note', textContent: `　${p.kind}・作業場${p.worktrees.length}` }), ' ', imp,
+      ...p.worktrees.map((w) => el('div', { className: 'note', textContent: `└ ${w.name}${w.branch ? `（${w.branch}）` : ''}${w.comment ? '：' + w.comment : ''}` }))));
+  }
+};
+$('oGo').onclick = async () => {
+  const box = $('oHits'); box.replaceChildren(el('div', { className: 'note', textContent: '検索中…' }));
+  const j = await api('/api/orca/search?q=' + encodeURIComponent($('oQ').value)); box.replaceChildren();
+  if (!j.ok) { box.append(el('div', { className: 'note', textContent: '検索できませんでした：' + (j.error || '') })); return; }
+  if (!j.hits.length) box.append(el('div', { className: 'note', textContent: '見つかりませんでした。' }));
+  for (const h of j.hits) box.append(el('div', { className: 'card' }, el('b', { textContent: h.title || '(無題)' }), el('div', { textContent: h.snippet })));
+};
+document.addEventListener('click', () => { if (S.audio && S.audio.state === 'suspended') S.audio.resume(); }, { once: false });
+
+(async () => {
+  await loadSettings(); tabDot(0);
+  $('hnote').textContent = 'この画面はPCの中だけです';
+  const loadBots = async () => { const r = await api('/api/orca/bots'); if (r.ok) { S.bots = r.bots; renderPeers(); } };
+  await refresh(); loadBots(); setInterval(refresh, 3000); setInterval(loadBots, 60000);
+})();
 </script>
 </body>
 </html>

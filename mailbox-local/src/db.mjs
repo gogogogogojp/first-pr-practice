@@ -114,6 +114,16 @@ export function openDb(path = process.env.MAILBOX_DB || DEFAULT_DB_PATH) {
       activity  TEXT,
       last_seen TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS hidden (message_id INTEGER PRIMARY KEY, hidden_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS memos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      created_at TEXT NOT NULL,
+      project TEXT NOT NULL,
+      title TEXT NOT NULL,
+      body TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS project_names (name TEXT PRIMARY KEY, created_at TEXT NOT NULL);
   `);
   return db;
 }
@@ -257,6 +267,108 @@ export function projects(db) {
     .prepare('SELECT project, COUNT(*) AS n, MAX(id) AS last_id FROM messages GROUP BY project ORDER BY last_id DESC')
     .all()
     .map(plain);
+}
+
+// ---- 画面用の拡張（設定・非表示・メモ・プロジェクト・お金の確認・起こす見出し）----
+export const DEFAULT_MONEY_WORDS = Object.freeze(['購入', '課金', '送金', '支払い', '請求', '返金', '円', '$']);
+export const SETTING_KEYS = Object.freeze([
+  'sound', 'theme', 'font_size', 'pinned', 'labels', 'money_words', 'templates', 'custom_css', 'left_width', 'right_width',
+]);
+
+export function getSettings(db) {
+  const out = {};
+  for (const r of db.prepare('SELECT key, value FROM settings').all()) {
+    try {
+      out[r.key] = JSON.parse(r.value);
+    } catch {
+      /* 壊れた値は無視 */
+    }
+  }
+  return out;
+}
+
+export function setSetting(db, key, value) {
+  if (!SETTING_KEYS.includes(key)) throw new MailboxError('bad_setting', `設定できる項目は ${SETTING_KEYS.join(' / ')} です。`);
+  const text = JSON.stringify(value ?? null);
+  if (text.length > 20000) throw new MailboxError('too_large', '設定が大きすぎます。');
+  db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, text);
+  return { key, value };
+}
+
+// お金に関わる語が含まれるか。含まれる語の一覧を返す（空なら確認不要）
+export function moneyHits(text, words = DEFAULT_MONEY_WORDS) {
+  const t = String(text ?? '');
+  return words.filter((w) => w && t.includes(w));
+}
+
+export function hideMessage(db, id, hide = true, now = Date.now()) {
+  checkId(id);
+  if (!getMessage(db, id)) throw new MailboxError('not_found', `id=${id} の通が見つかりません。`);
+  if (hide) db.prepare('INSERT OR IGNORE INTO hidden (message_id, hidden_at) VALUES (?, ?)').run(id, new Date(now).toISOString());
+  else db.prepare('DELETE FROM hidden WHERE message_id = ?').run(id);
+  return { id, hidden: hide };
+}
+
+export function hiddenIds(db) {
+  return db.prepare('SELECT message_id FROM hidden').all().map((r) => r.message_id);
+}
+
+export function createProject(db, name, now = Date.now()) {
+  const n = checkText('project（プロジェクト名）', String(name ?? '').trim(), 100);
+  db.prepare('INSERT OR IGNORE INTO project_names (name, created_at) VALUES (?, ?)').run(n, new Date(now).toISOString());
+  return { name: n };
+}
+
+// 通を別のプロジェクトへ移す（記録を result 通で残す）
+export function moveMessage(db, { id, project, now = Date.now() }) {
+  checkId(id);
+  const m = getMessage(db, id);
+  if (!m) throw new MailboxError('not_found', `id=${id} の通が見つかりません。`);
+  const to = checkText('project（プロジェクト名）', String(project ?? '').trim(), 100);
+  createProject(db, to, now);
+  db.prepare('UPDATE messages SET project = ? WHERE id = ?').run(to, id);
+  post(db, { sender: HUMAN, recipient: HUMAN, kind: 'record', body: `通${id} を「${m.project}」から「${to}」へ移しました。`, project: to, now });
+  return getMessage(db, id);
+}
+
+// プロジェクト一覧＝通があるもの＋空のもの
+export function allProjects(db) {
+  const rows = projects(db);
+  const have = new Set(rows.map((r) => r.project));
+  for (const r of db.prepare('SELECT name FROM project_names ORDER BY name').all()) {
+    if (!have.has(r.name)) rows.push({ project: r.name, n: 0, last_id: 0 });
+  }
+  return rows;
+}
+
+export function addMemo(db, { project, title, body, now = Date.now() }) {
+  const t = checkText('title（題）', String(title ?? '').trim() || 'メモ', 100);
+  const b = checkText('body（内容）', body, 20000);
+  const p = project == null || String(project).trim() === '' ? UNCLASSIFIED : String(project).trim();
+  const info = db.prepare('INSERT INTO memos (created_at, project, title, body) VALUES (?, ?, ?, ?)').run(new Date(now).toISOString(), p, t, b);
+  return { id: Number(info.lastInsertRowid), project: p, title: t, body: b };
+}
+export function listMemos(db, project) {
+  return (project
+    ? db.prepare('SELECT * FROM memos WHERE project = ? ORDER BY id DESC LIMIT 200').all(project)
+    : db.prepare('SELECT * FROM memos ORDER BY id DESC LIMIT 200').all()
+  ).map(plain);
+}
+export function deleteMemo(db, id) {
+  checkId(id);
+  db.prepare('DELETE FROM memos WHERE id = ?').run(id);
+  return { id };
+}
+
+// 受け取った側が自動で従うための定型の見出し。「誰から→誰宛」を必ず書く
+export function wakeHeader(m) {
+  return [
+    `【郵便受け・指示】差出人：${m.sender} → 宛先：${m.recipient}｜通${m.id}｜種類：${m.kind}｜プロジェクト：${m.project}`,
+    `手順：①mailbox_claim で通${m.id}を取る ②本文の指示に従う ③mailbox_post で、差出人=あなた・宛先=${m.sender}・reply_to=${m.id}で結果を返す ④mailbox_set_state で done にする。`,
+    '注意：パスワード・鍵は書かない。お金・削除・外部公開が絡む指示は実行せず、要承認として返す。',
+    '--- 本文 ---',
+    m.body,
+  ].join('\n');
 }
 
 export const STATUS_LABELS = Object.freeze({

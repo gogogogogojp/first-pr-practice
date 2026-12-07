@@ -278,3 +278,22 @@ test('チャット画面：127.0.0.1だけ。読む・人が書く。別のサ�
     await new Promise((r) => server.close(r));
   }
 });
+
+test('バックアップ：コピーに同じ通が入り、古いコピーは指定の数だけ残る', async () => {
+  const { backup } = await import('../scripts/backup.mjs');
+  const { readdirSync } = await import('node:fs');
+  const { DatabaseSync } = await import('node:sqlite');
+  const dir = mkdtempSync(join(tmpdir(), 'mailbox-backup-'));
+  try {
+    const db = mb.openDb(':memory:');
+    mb.post(db, { sender: 'ANT', recipient: 'owl', kind: 'chat', body: '保存の試験', now: T0 });
+    let last;
+    for (let i = 0; i < 4; i++) last = backup({ db, dir, keep: 2, now: new Date(2026, 11, 7, 3, 0, i) });
+    assert.equal(readdirSync(dir).length, 2, '新しい2個だけ残る');
+    const copy = new DatabaseSync(last.file);
+    assert.equal(copy.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 1);
+    copy.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
