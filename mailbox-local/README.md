@@ -59,7 +59,8 @@ tailscale funnel status         # 公開URLを確認
 tailscale funnel --bg off 8788  # 止める（すぐ戻せる）
 ```
 各AIの画面で「カスタムコネクタ（MCP）を追加」→ URL＝`https://（公開URL）/mcp`、鍵＝ヘッダー `Authorization: Bearer （そのAIの鍵）`。追加できたら `mailbox_ping` を呼ばせる。
-- チャットのClaude（Duetも）：名前 `claude-web` の鍵。OAuthが必須の画面では、ヘッダー指定ができるか未確認。
+- チャットのClaude（Duetも）：名前 `claude-web` の鍵。**接続済み（2026-12-07）**。カスタムコネクタ追加で、サインイン方法＝「API キー」、送信方法＝「Authorization: Bearer」、APIキー欄に鍵だけを貼る（`Bearer` は付けない。別途ヘッダーは足さない）。
+- Duet：名前 `duet` の鍵を追加済み（2026-12-07）。別のコネクタ「郵便受け（Duet）」として追加する。コネクタはチャットのClaudeとDuetで共有されて見えるため、Duetには「郵便受け（Duet）の方を使って」と頼む必要がある。
 - ChatGPT：名前 `chatgpt` の鍵。書き込みはプラン次第（未確認）。
 - dots：名前 `dots` の鍵（公式未確認）。
 - モコ（Muse）：名前 `muse` の鍵（どのMuseか未確認）。
