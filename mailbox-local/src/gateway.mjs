@@ -98,8 +98,10 @@ export function createGateway(db, { tokens, now = () => Date.now() }) {
       if (path !== '/mcp') return send(res, 404, { ok: false, error: 'not_found' });
 
       if (tooManyFails()) return send(res, 429, { ok: false, error: 'too_many_failures' }, { 'retry-after': '60' });
+      // 鍵は `Authorization: Bearer 鍵` か、`X-Auth-Token: 鍵`（claude.aiの画面でOAuth以外を選ぶ場合の予備）で受ける。
       const m = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '');
-      const agent = m ? agentForToken(entries, m[1]) : null;
+      const raw = m ? m[1] : /^\S+$/.test(req.headers['x-auth-token'] ?? '') ? req.headers['x-auth-token'] : null;
+      const agent = raw ? agentForToken(entries, raw) : null;
       if (!agent) {
         fails.push(now());
         return send(res, 401, { ok: false, error: 'unauthorized' }, { 'www-authenticate': 'Bearer' });

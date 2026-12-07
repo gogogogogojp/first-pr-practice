@@ -87,6 +87,16 @@ test('鍵ごとに名前が分かれる／失敗が続くと429で止まる', as
   }
 });
 
+test('予備のヘッダー X-Auth-Token でも、正しい鍵なら通り、違えば401', async () => {
+  const s = await setup();
+  try {
+    assert.equal((await post(s.url, { 'x-auth-token': s.web }, INIT)).status, 200);
+    assert.equal((await post(s.url, { 'x-auth-token': `${s.web}x` }, INIT)).status, 401);
+  } finally {
+    s.close();
+  }
+});
+
 test('127.0.0.1以外では起動しない', () => {
   const db = mb.openDb(':memory:');
   assert.throws(() => startGateway({ db, tokens: `a=${key()}`, host: '0.0.0.0' }), /127\.0\.0\.1/);
