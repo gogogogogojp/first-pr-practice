@@ -202,7 +202,7 @@ function msgView(m) {
 
 async function act(id, what, body, isWake) {
   const j = await api(isWake ? '/api/wake' : `/api/messages/${id}/${what}`, body);
-  $('err').textContent = j.ok ? (isWake ? (j.woke ? '起こしました' : `起こせません：${j.reason || j.error || ''}`) : '') : (j.message || j.error);
+  $('err').textContent = j.ok ? (isWake ? (j.woke ? '起こしました' : `起こせません：${j.reason === 'not_a_local_bot' ? '外のAI・Slack系・止まっているボットはPCから起こせません' : (j.reason || j.error || '')}`) : '') : (j.message || j.error);
   await refresh();
 }
 
@@ -268,7 +268,7 @@ async function send(confirmed) {
                                            wake: $('wake').checked, money_confirmed: confirmed === true });
   if (j._status === 409 && j.error === 'money_confirm_required') { $('mWords').textContent = '見つかった語：' + j.words.join('、'); $('dMoney').showModal(); return; }
   if (!j.ok) { $('err').textContent = j.message || j.error; return; }
-  $('body').value = ''; $('err').textContent = ''; S.replyTo = null; $('replyNote').textContent = ''; await refresh();
+  $('body').value = ''; $('err').textContent = OUTSIDE.includes(to) ? `送りました（通${j.message.id}）。${label(to)}はPCから起こせません。そのAIの画面を開いて「郵便受けを見て」と頼むと読みます。` : ''; S.replyTo = null; $('replyNote').textContent = ''; await refresh();
 }
 
 function openSettings() {
