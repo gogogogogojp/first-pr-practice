@@ -106,6 +106,7 @@ export function createViewer(db, { roster = mb.DEFAULT_ROSTER, orca = orcaMod, a
       }
       if (req.method === 'GET' && path === '/api/orca/bots') return sendJson(res, 200, await orca.listBots());
       if (req.method === 'GET' && path === '/api/orca/projects') return sendJson(res, 200, await orca.projectTree());
+      if (req.method === 'GET' && path === '/api/orca/sessions') return sendJson(res, 200, await orca.sessions());
       if (req.method === 'GET' && path === '/api/orca/search') return sendJson(res, 200, await orca.searchSessions(url.searchParams.get('q')));
       if (req.method === 'GET' && path === '/api/orca/repos') return sendJson(res, 200, await orca.listRepos());
       if (req.method === 'GET' && path === '/api/orca/chats') {

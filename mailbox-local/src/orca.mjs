@@ -61,6 +61,23 @@ export async function projectTree(opts) {
   };
 }
 
+// いま動いているセッション（Orcaが管理する端末）。読み取りだけ。
+export async function sessions(opts) {
+  const r = await run(['terminal', 'list', '--json'], opts);
+  const list = r.json?.result?.terminals;
+  if (!r.ok || !Array.isArray(list)) return { ok: false, error: r.error ?? '読み取れませんでした', sessions: [] };
+  return {
+    ok: true,
+    sessions: list.map((t) => ({
+      handle: t.handle, title: t.title ?? null, agent: t.agentIdentity ?? null,
+      project: String(t.worktreePath ?? '').split(/[\\/]/).filter(Boolean).pop() ?? null,
+      branch: String(t.branch ?? '').replace('refs/heads/', '') || null,
+      writable: !!t.writable, lastOutputAt: t.lastOutputAt ?? null,
+      preview: String(t.preview ?? '').replace(/[─]+/g, '').trim().slice(-200),
+    })),
+  };
+}
+
 // Orca の「セッション全文検索」（読み取りだけ）。検索語は先頭が - の場合は拒否する。
 export async function searchSessions(query, opts) {
   const q = String(query ?? '').trim();

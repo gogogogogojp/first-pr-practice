@@ -313,7 +313,14 @@ $('mmAdd').onclick = async () => { const j = await api('/api/memos', { project: 
 $('oClose').onclick = () => $('dOrca').close();
 $('bOrca').onclick = async () => {
   $('dOrca').showModal(); const box = $('oList'); box.replaceChildren(el('div', { className: 'note', textContent: '読み込み中…' }));
+  const ss = await api('/api/orca/sessions');
   const j = await api('/api/orca/projects'); box.replaceChildren();
+  box.append(el('div', { className: 'grp', textContent: '動いているセッション（見るだけ。ここからは動かせません）' }));
+  if (!ss.ok || !ss.sessions.length) box.append(el('div', { className: 'note', textContent: ss.ok ? '動いているセッションはありません。' : '読み取れませんでした' }));
+  else for (const s of ss.sessions) box.append(el('div', { className: 'card' }, el('b', { textContent: s.title || '(無題)' }),
+    el('span', { className: 'note', textContent: `　${s.project || ''}${s.branch ? '／' + s.branch : ''}・${s.agent || '種類不明'}` }),
+    el('div', { className: 'note', textContent: s.preview })));
+  box.append(el('div', { className: 'grp', textContent: 'プロジェクト' }));
   if (!j.ok) { box.append(el('div', { className: 'note', textContent: '読み取れませんでした：' + (j.error || '') })); return; }
   for (const p of j.projects) {
     const imp = el('button', { textContent: '取り込む' });
