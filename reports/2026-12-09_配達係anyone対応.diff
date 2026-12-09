@@ -1,0 +1,55 @@
+--- src/dispatcher.mjs	2026-12-09 09:01:06.362625400 +0900
++++ 修正後/src/dispatcher.mjs	2026-12-09 21:37:05.759582800 +0900
+@@ -42,7 +42,7 @@
+ }
+ 
+ // 1回の巡回。wake(recipient, ids) は成功なら true を返す。
+-export async function runOnce(db, { wake, now = Date.now(), workers = DEFAULT_WORKERS, senders = DEFAULT_SENDERS, maxPerHour = 6, maxAttempts = 5, log = () => {}, resultTo = [], notify = async () => ({ sent: false }) } = {}) {
++export async function runOnce(db, { wake, now = Date.now(), workers = DEFAULT_WORKERS, senders = DEFAULT_SENDERS, maxPerHour = 6, maxAttempts = 5, log = () => {}, resultTo = [], anyoneTo = null, notify = async () => ({ sent: false }) } = {}) {
+   ensureTable(db);
+   const workerByLower = new Map(workers.map((w) => [lower(w), w]));
+   const senderSet = new Set(senders.map(lower));
+@@ -58,7 +58,8 @@
+     ...mb.list(db, { state: 'unread', kind: 'result', limit: 200 }).filter((m) => resultSet.has(lower(m.recipient))),
+   ];
+   for (const m of unread) {
+-    const to = workerByLower.get(lower(m.recipient));
++    // 宛先 anyone の依頼は、当番（anyoneTo）に知らせる。取り済み・知らせ済みは下の判定で飛ばすので、二重には配られない。
++    const to = workerByLower.get(lower(m.recipient === 'anyone' || lower(m.recipient) === 'anyone' ? (anyoneTo ?? '') : m.recipient));
+     if (!to || m.assignee) continue;
+     if (!senderSet.has(lower(m.sender))) continue;
+     const row = get.get(m.id);
+@@ -157,7 +158,7 @@
+   log(`配達係を開始（${dry ? '試験運転・起こさない' : '本番'}／${intervalMs / 1000}秒おき／宛先 ${workers.join(',')}）`);
+   for (;;) {
+     try {
+-      await runOnce(db, { wake, workers, senders, log, notify, resultTo: Object.keys(chats), maxAttempts: dry ? Number.MAX_SAFE_INTEGER : 5 });
++      await runOnce(db, { wake, workers, senders, log, notify, anyoneTo: process.env.MAILBOX_ANYONE_TO || null, resultTo: Object.keys(chats), maxAttempts: dry ? Number.MAX_SAFE_INTEGER : 5 });
+       if (!dry) await notifyApprovals(db, notify);
+     } catch (e) {
+       log(`巡回でエラー: ${e?.message ?? e}`);
+--- test/dispatcher.test.mjs	2026-12-09 09:01:06.363627400 +0900
++++ 修正後/test/dispatcher.test.mjs	2026-12-09 21:37:24.417996300 +0900
+@@ -108,3 +108,22 @@
+   const tos = f.calls.map((c) => c[0]).sort();
+   assert.deepEqual(tos, ['fuku-rakuten', 'fuku-research']);
+ });
++
++test('宛先 anyone の依頼は、当番に1回だけ知らせる（当番なしなら飛ばす・取り済みは知らせない）', async () => {
++  const db = mb.openDb(':memory:');
++  const id = req(db, 'muse', 'anyone');
++  const f = fake();
++  await runOnce(db, { wake: f.ok }); // 当番なし：知らせない
++  assert.equal(f.calls.length, 0);
++  await runOnce(db, { wake: f.ok, anyoneTo: 'ANT' });
++  assert.equal(f.calls.length, 1);
++  assert.equal(f.calls[0][0], 'ANT');
++  await runOnce(db, { wake: f.ok, anyoneTo: 'ANT' }); // 二度目は知らせない
++  assert.equal(f.calls.length, 1);
++  const db2 = mb.openDb(':memory:');
++  const id2 = req(db2, 'muse', 'anyone');
++  mb.claim(db2, { id: id2.id ?? id2, agent: 'HACHI' });
++  const f2 = fake();
++  await runOnce(db2, { wake: f2.ok, anyoneTo: 'ANT' }); // 取り済み
++  assert.equal(f2.calls.length, 0);
++});
