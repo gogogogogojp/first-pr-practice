@@ -238,7 +238,8 @@ function request(port, { method = 'GET', path = '/', headers = {}, body } = {}) 
 
 test('チャット画面：127.0.0.1だけ。読む・人が書く。別のサイトからの呼び出しは断る', async () => {
   const db = mb.openDb(':memory:');
-  const server = await startViewer({ db, port: 0, roster: ['ANT', 'SEAL'] });
+  // autoWake を切らないと、試験の通が本物のボットを起こす
+  const server = await startViewer({ db, port: 0, roster: ['ANT', 'SEAL'], autoWake: false });
   const port = server.address().port;
   try {
     assert.equal(server.address().address, '127.0.0.1', '外に公開しない');
@@ -296,4 +297,15 @@ test('バックアップ：コピーに同じ通が入り、古いコピーは�
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('宛先は大文字小文字をそろえ、知らない名前は使える名前を添えて断る', () => {
+  const db = mb.openDb(':memory:');
+  const m = mb.post(db, { sender: 'Muse', recipient: 'ChatGPT', kind: 'request', body: '確認' });
+  assert.equal(m.recipient, 'chatgpt');
+  assert.equal(m.sender, 'muse');
+  assert.equal(mb.claim(db, { id: m.id, agent: 'CHATGPT' }).ok, true);
+  assert.throws(() => mb.post(db, { sender: 'muse', recipient: 'chatgtp', kind: 'chat', body: 'x' }), /使える名前：.*chatgpt/);
+  assert.match(mb.deliveryNote('Duet'), /自動では届きません/);
+  assert.equal(mb.deliveryNote('ANT'), null);
 });

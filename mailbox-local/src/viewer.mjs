@@ -187,8 +187,8 @@ export function createViewer(db, { roster = mb.DEFAULT_ROSTER, orca = orcaMod, a
   return server;
 }
 
-export function startViewer({ db, port = 8787, host = '127.0.0.1', roster } = {}) {
-  const server = createViewer(db, { roster });
+export function startViewer({ db, port = 8787, host = '127.0.0.1', roster, autoWake = true } = {}) {
+  const server = createViewer(db, { roster, autoWake });
   return new Promise((resolveListen, reject) => {
     server.once('error', reject);
     server.listen(port, host, () => resolveListen(server));

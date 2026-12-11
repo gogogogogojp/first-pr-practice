@@ -1,7 +1,7 @@
 // 郵便受けの核。SQLite（Node.js 組み込みの node:sqlite）に保存する。
 // 使う側：mcp-server.mjs（各AIの道具）、viewer.mjs（チャット画面）、test/。
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +31,31 @@ export const DEFAULT_ROSTER = Object.freeze([
   'slack-claude',
   'slack-codex',
 ]);
+
+// 自動では届かない宛先（本人が郵便受けを見に来る）
+export const MANUAL_NAMES = Object.freeze(['chatgpt', 'muse', 'duet', 'claude-web', 'claude-pc', HUMAN]);
+const KNOWN_NAMES = [
+  ...DEFAULT_ROSTER, ...MANUAL_NAMES, ANYONE, 'dispatcher',
+  'wix-claude', 'wix-codex', 'fuku-pinterest', 'fuku-rakuten', 'fuku-renkei', 'fuku-codex', 'fuku-research',
+];
+
+// 使える名前。配達先の対応表（data/chat-targets.json）に足したボットも含める
+export function knownNames() {
+  let chats = [];
+  try { chats = Object.keys(JSON.parse(readFileSync(resolve(here, '..', 'data', 'chat-targets.json'), 'utf8'))); } catch { /* 対応表がなくてもよい */ }
+  return [...new Set([...KNOWN_NAMES, ...chats])];
+}
+
+// 大文字小文字ちがいを、登録されている書き方にそろえる（知らない名前はそのまま）
+export function canon(name) {
+  if (typeof name !== 'string') return name;
+  return knownNames().find((n) => n.toLowerCase() === name.toLowerCase()) ?? name;
+}
+
+export function deliveryNote(recipient) {
+  const name = canon(recipient);
+  return MANUAL_NAMES.includes(name) ? `${name} には自動では届きません。本人が郵便受けを見るまで読まれません。` : null;
+}
 
 export class MailboxError extends Error {
   constructor(code, message) {
@@ -147,6 +172,11 @@ export function touch(db, agent, { activity = null, now = Date.now() } = {}) {
 export function post(db, { sender, recipient, kind, body, project, replyTo = null, now = Date.now() }) {
   checkName('sender（書いた人）', sender);
   checkName('recipient（宛先）', recipient);
+  sender = canon(sender);
+  recipient = canon(recipient);
+  if (!knownNames().includes(recipient)) {
+    throw new MailboxError('unknown_recipient', `宛先「${recipient}」は登録されていません。使える名前：${knownNames().join('、')}`);
+  }
   if (!KINDS.includes(kind)) {
     throw new MailboxError('bad_kind', `kind は ${KINDS.join(' / ')} のどれかです。`);
   }
@@ -201,6 +231,7 @@ export function list(db, { project, to, from, state, kind, sinceId = 0, limit = 
 export function claim(db, { id, agent, now = Date.now() }) {
   checkId(id);
   checkName('agent（自分の名前）', agent);
+  agent = canon(agent);
   const info = db
     .prepare(
       `UPDATE messages SET assignee = ?, state = 'seen'
@@ -220,8 +251,9 @@ export function claim(db, { id, agent, now = Date.now() }) {
 }
 
 // 状態を変える。戻すことはできない（unread → seen → done、withdrawn は書いた人だけ）。
-export function setState(db, { id, agent, state, now = Date.now() }) {
+export function setState(db, { id, agent: who, state, now = Date.now() }) {
   checkId(id);
+  const agent = canon(who);
   checkName('agent（自分の名前）', agent);
   if (!STATES.includes(state)) {
     throw new MailboxError('bad_state', `state は ${STATES.join(' / ')} のどれかです。`);

@@ -64,7 +64,8 @@ export function createServer(db, { defaultAgent = process.env.MAILBOX_AGENT, loc
     },
     guard(({ agent: a, to, kind, body, project, reply_to }) => {
       const message = mb.post(db, { sender: who(a), recipient: to, kind, body, project, replyTo: reply_to ?? null });
-      return { ok: true, message };
+      const notice = mb.deliveryNote(message.recipient);
+      return notice ? { ok: true, message, notice } : { ok: true, message };
     }),
   );
 
